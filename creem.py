@@ -7,7 +7,14 @@ import secrets
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-_API = os.getenv('CREEM_API_BASE', 'https://api.creem.io/v1').rstrip('/')
+def _default_api_base():
+    key = os.getenv('CREEM_API_KEY', '').strip()
+    if key.startswith('creem_test_'):
+        return 'https://test-api.creem.io/v1'
+    return 'https://api.creem.io/v1'
+
+
+_API = (os.getenv('CREEM_API_BASE') or _default_api_base()).rstrip('/')
 _UA = 'FrameKit/1.0 (+https://framekit.us)'
 
 

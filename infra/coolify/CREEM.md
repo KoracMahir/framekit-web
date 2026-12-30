@@ -31,7 +31,9 @@ Copy each **product id** from the Creem dashboard.
 | `CREEM_PRODUCT_MONTHLY` | Monthly product id |
 | `CREEM_PRODUCT_YEARLY` | Yearly product id |
 
-Optional: `CREEM_API_BASE` (default `https://api.creem.io/v1`).
+Optional: `CREEM_API_BASE`. Defaults to `https://test-api.creem.io/v1` when `CREEM_API_KEY` starts with `creem_test_`, otherwise `https://api.creem.io/v1`.
+
+**Dashboard:** webhooks and test API keys appear only with **Test mode** enabled (toggle at the **bottom of the left sidebar**). Then **Developers → Webhooks**. Live mode uses a separate, empty webhook list.
 
 ## 3. Webhook
 
