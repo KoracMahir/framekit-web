@@ -148,7 +148,8 @@ class Gateway:
         with self.lock:
             for key in [k for k,v in self.db.items() if v[0]<=now]:del self.db[key]
         if path=='/account/session':
-            return api(user=user,local=self.local,google=not self.local and not self.pg_auth)
+            return api(user=user,local=self.local,google=not self.local and not self.pg_auth,
+                       mail_ready=bool(self.pg_auth and os.getenv('RESEND_API_KEY','').strip()))
         def finish(auth,dest):
             account=auth['user']
             if not isinstance(account,dict):raise ValueError()
