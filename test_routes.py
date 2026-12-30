@@ -54,6 +54,9 @@ while todo:
 assert seen==set(urls) and len(titles)==len(descriptions)==len(urls)
 assert b'kit=9' not in request('/sitemap.xml')
 assert b'canonical" href="'+base.encode()+b'/landing/index.html"' in request('/landing/index.html?kit=9&screen=1')
+assert b'analytics.codeloop.ba/script.js' in request('/landing/index.html')
+assert b'data-website-id="892a97ca-74e4-4925-9d00-d12948f2de51"' in request('/guides/index.html')
+assert b'analytics.codeloop.ba/script.js' in request('/account/index.html')
 from html import unescape
 sets=set()
 for page in (ROOT/'guides').glob('*.html'):
@@ -100,6 +103,8 @@ wrong=str((int(codes[email])+1)%1000000).zfill(6)
 assert request('/account/verify',200,'POST',dict(code=wrong))['error']
 assert request('/account/verify',200,'POST',dict(code=codes[email]))['next']==dest
 assert request('/account/session')['user']['email']==email
+assert b'analytics.codeloop.ba/script.js' in request('/studio/index.html')
+assert b'analytics.codeloop.ba/script.js' not in request('/studio/index.html?sample=1')
 pages=list(ROOT.rglob('*.html'))
 for f in pages:
     url='/'+f.relative_to(ROOT).as_posix()

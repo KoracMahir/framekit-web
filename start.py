@@ -13,6 +13,17 @@ from wsgiref.simple_server import WSGIServer
 
 ROOT = Path(__file__).resolve().parent
 HOME = '/studio/index.html'
+UMAMI = b'<script defer src="https://analytics.codeloop.ba/script.js" data-website-id="892a97ca-74e4-4925-9d00-d12948f2de51"></script>'
+def with_analytics(content, query=''):
+    if UMAMI in content or 'sample=1' in query:
+        return content
+    if b'</head>' in content:
+        return content.replace(b'</head>', UMAMI + b'</head>', 1)
+    if b'<body' in content:
+        return content.replace(b'<body', UMAMI + b'<body', 1)
+    if b'</body>' in content:
+        return content.replace(b'</body>', UMAMI + b'</body>', 1)
+    return content + UMAMI
 def target(s):
     if s in ('/README.md','/AI-RULES.md','/STATUS.md','/V4.md','/FrameKit-UI-112.md') and (ROOT/s[1:]).is_file():return s
     if not re.fullmatch(r'/(?:studio/|system/|wireframes/)?[a-z0-9-]*(?:\.html)?(?:\?[a-zA-Z0-9.%&_=+~-]{0,1000})?(?:#[a-z0-9/-]{1,80})?',s):
@@ -506,6 +517,7 @@ class Gateway:
             elif path=='/index.html':
                 headers.append(('Link','<'+self.origin+'/landing/index.html>; rel="canonical"'))
             else:headers.append(('X-Robots-Tag','noindex'))
+            content=with_analytics(content, query)
         if f.suffix=='.md':return reply(content)
         if f.suffix=='.html' and (ROOT/'hub.html').exists():
             content=content.replace(b'<html ',b'<html data-catalog="1" ',1)
