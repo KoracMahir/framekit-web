@@ -228,7 +228,9 @@ class Gateway:
                     else:
                         self.provider('otp',{'email':email,'create_user':True})
                         code=None
-                except (ValueError,OSError):return api(error='Could not send a code. Please try again later.')
+                except (ValueError,OSError) as err:
+                    print('account/send failed:', type(err).__name__, str(err)[:240], flush=True)
+                    return api(error='Could not send a code. Please try again later.')
                 nonce=secrets.token_urlsafe(32)
                 if self.pg_auth:
                     from datetime import datetime, timezone

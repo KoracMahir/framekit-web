@@ -1,6 +1,7 @@
 """Transactional email (Resend). Secrets via RESEND_API_KEY env only."""
 import json
 import os
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
@@ -25,6 +26,10 @@ def send_login_code(to_email, code):
         payload,
         {'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
     )
-    with urlopen(req, timeout=20) as resp:
-        if resp.status >= 400:
-            raise OSError('email send failed')
+    try:
+        with urlopen(req, timeout=20) as resp:
+            if resp.status >= 400:
+                raise OSError('email send failed')
+    except HTTPError as err:
+        detail = err.read().decode(errors='replace')[:300]
+        raise OSError(detail or 'email send failed') from err
