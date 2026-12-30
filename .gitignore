@@ -4,3 +4,8 @@ __pycache__/
 node_modules/
 .venv/
 infra/local.env
+.env
+.env.*
+*.pem
+*.p12
+.playwright/
