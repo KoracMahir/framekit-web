@@ -34,6 +34,7 @@ def target(s):
 
 METHODS = {'/account/'+name:'POST' for name in ('send','verify','google','logout')}
 METHODS.update({'/account/session':'GET, HEAD','/account/callback':'GET'})
+ADMIN_METHODS = {'/admin/login':'POST', '/admin/logout':'POST', '/admin/session':'GET, HEAD'}
 
 
 def _json_body_ok(obj):
@@ -79,6 +80,20 @@ class Gateway:
             self.store=None
         from mcp_memory import MemoryMcp
         self.mcp_memory=MemoryMcp()
+        self._admin_ttl = 7200
+
+    def _admin_user(self, sid, now):
+        if not sid:
+            return None
+        if self.store:
+            self.store.admin_session_purge_expired()
+            return self.store.admin_session_get(sid)
+        entry = self.db.get(('admin_session', sid))
+        return entry[1] if entry and entry[0] > now else None
+
+    def _admin_disabled(self):
+        from admin_auth import admin_enabled
+        return not admin_enabled()
 
     def _accept_lang(self, header):
         if not header:
@@ -237,13 +252,14 @@ class Gateway:
             return reply('','303 See Other')
         def api(**obj):return reply(json.dumps(obj),mime='application/json')
         def failure(status,message):
-            if path in METHODS or method=='POST' or path.startswith('/account/') and '.' not in path or path.startswith('/api/'):
+            if path in METHODS or path in ADMIN_METHODS or method=='POST' or path.startswith('/account/') and '.' not in path or path.startswith('/api/') or path.startswith('/admin/') and '.' not in path:
                 return reply(json.dumps(dict(error=message)),status,'application/json')
             if status.startswith('404') and 'text/html' in e.get('HTTP_ACCEPT',''):
                 return reply('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found · FrameKit</title><style>body{margin:12vh 8vw;font:18px system-ui;background:#faf9f5;color:#171c1b}a{display:inline-block;padding:14px 18px;border-radius:12px;background:#156551;color:white;text-decoration:none}</style><strong>FrameKit / 404</strong><h1>Page not found</h1><p>Check the address or return to your workspace.</p><a href="/">Home</a> <a href="/studio/">Open Studio</a></html>',status,'text/html; charset=utf-8')
             return reply(message,status)
         if e.get('HTTP_HOST')!=self.host:return reply('Invalid host','400 Bad Request')
         user=self._session_user(token(),now)
+        admin_user=self._admin_user(token('-admin'),now)
         mcp_reply=self._mcp_routes(e,path,method,user,headers,reply,failure,api)
         if mcp_reply is not None:return mcp_reply
         if path in ('/api/webhooks/creem','/webhooks/creem') and method=='POST':
@@ -332,7 +348,92 @@ class Gateway:
                 if not self.store:return failure('404 Not Found','Not found.')
                 project=self.store.project_get(user['id'],pid)
                 return api(project=project) if project else failure('404 Not Found','Not found.')
+        if path.startswith('/api/admin/'):
+            if self._admin_disabled():
+                return failure('404 Not Found','Not found.')
+            if not admin_user:
+                return failure('401 Unauthorized','Administrator sign-in required.')
+            if not self.store:
+                return failure('503 Service Unavailable','Database not configured.')
+            if path=='/api/admin/stats' and method in ('GET','HEAD'):
+                return api(stats=self.store.admin_stats())
+            if path=='/api/admin/users' and method in ('GET','HEAD'):
+                qs=parse_qs(query)
+                try:
+                    lim=int(qs.get('limit',['50'])[0])
+                except ValueError:
+                    lim=50
+                return api(users=self.store.admin_users_recent(lim))
+            if path=='/api/admin/activity' and method in ('GET','HEAD'):
+                qs=parse_qs(query)
+                try:
+                    lim=int(qs.get('limit',['40'])[0])
+                except ValueError:
+                    lim=40
+                return api(activity=self.store.admin_activity_recent(lim))
+            return failure('404 Not Found','Not found.')
         if path.startswith('/api/'):return failure('404 Not Found','Not found.')
+        admin_allowed=ADMIN_METHODS.get(path)
+        if admin_allowed:
+            if self._admin_disabled():
+                return failure('404 Not Found','Not found.')
+            if method not in admin_allowed.split(', '):
+                headers.append(('Allow',admin_allowed))
+                return failure('405 Method Not Allowed','Method not allowed.')
+            from admin_auth import admin_email_from_env, admin_password_hash_from_env, is_configured_admin_email, verify_password
+            if path=='/admin/session':
+                return api(admin=bool(admin_user), email=admin_user['email'] if admin_user else None)
+            if path=='/admin/logout' and method=='POST':
+                if e.get('HTTP_ORIGIN')!=self.origin or e.get('CONTENT_TYPE','').split(';')[0].strip().lower()!='application/json':
+                    return failure('403 Forbidden','Request rejected.')
+                sid=token('-admin')
+                if self.store and sid:
+                    self.store.admin_session_delete(sid)
+                with self.lock:
+                    self.db.pop(('admin_session',sid),None)
+                cookie('-admin','',0)
+                return api(ok=True)
+            if path=='/admin/login' and method=='POST':
+                if e.get('HTTP_ORIGIN')!=self.origin or e.get('CONTENT_TYPE','').split(';')[0].strip().lower()!='application/json':
+                    return failure('403 Forbidden','Request rejected.')
+                try:
+                    length=int(e.get('CONTENT_LENGTH') or 0)
+                    if not 0<length<=4096:raise ValueError()
+                    obj=json.loads(e['wsgi.input'].read(length))
+                    if not isinstance(obj,dict):raise ValueError()
+                    email=str(obj.get('email') or '').strip().lower()
+                    password=str(obj.get('password') or '')
+                except (ValueError,RecursionError,json.JSONDecodeError):
+                    return failure('400 Bad Request','Invalid request.')
+                with self.lock:
+                    ip_key=('admin_login',e.get('REMOTE_ADDR',''))
+                    bucket=self.db.get(ip_key,(now+900,0))
+                    if bucket[1]>=20:
+                        return api(error='Too many sign-in attempts. Try again later.')
+                    self.db[ip_key]=(bucket[0] if bucket[0]>now else now+900, bucket[1]+1)
+                if not is_configured_admin_email(email):
+                    return api(error='Invalid email or password.')
+                if not verify_password(password,admin_password_hash_from_env()):
+                    return api(error='Invalid email or password.')
+                sid=secrets.token_urlsafe(32)
+                expires=now+self._admin_ttl
+                identity={'email':admin_email_from_env()}
+                with self.lock:
+                    old=token('-admin')
+                    if old:
+                        self.db.pop(('admin_session',old),None)
+                    if self.store:
+                        self.store.admin_session_delete(old)
+                    if self.store:
+                        self.store.admin_session_put(sid,identity['email'],expires)
+                    else:
+                        self.db[('admin_session',sid)]=(expires,identity)
+                cookie('-admin',sid,self._admin_ttl)
+                dest=obj.get('next') or '/admin/dashboard.html'
+                if not dest.startswith('/admin/'):
+                    dest='/admin/dashboard.html'
+                return api(ok=True,next=dest)
+            return failure('404 Not Found','Not found.')
         allowed=METHODS.get(path,'GET, HEAD')
         if method not in allowed.split(', '):
             headers.append(('Allow',allowed))
@@ -346,9 +447,10 @@ class Gateway:
                 st=self.store.billing_status(user['id'])
                 billing['pro']=st.get('pro',False)
                 billing['plan']=st.get('plan','free')
+            from admin_auth import admin_enabled
             return api(user=user,local=self.local,google=not self.local and not self.pg_auth,
                        mail_ready=bool(self.pg_auth and os.getenv('RESEND_API_KEY','').strip()),
-                       billing=billing)
+                       billing=billing,admin_enabled=admin_enabled())
         def finish(auth,dest,flow_meta=None):
             account=auth['user']
             if not isinstance(account,dict):raise ValueError()
@@ -417,6 +519,9 @@ class Gateway:
             if path=='/account/send':
                 email=obj.get('email','').strip().lower()
                 if any(0xd800<=ord(c)<=0xdfff for c in email) or len(email)>254 or not re.fullmatch(r'[^\s@\x00-\x1f\x7f]+@[^\s@\x00-\x1f\x7f]+\.[^\s@\x00-\x1f\x7f]+',email):return api(error='Enter a valid email address.')
+                from admin_auth import is_configured_admin_email
+                if is_configured_admin_email(email):
+                    return api(error='Use your administrator password on this page.',admin_password=True)
                 with self.lock:
                     ip=('ip',e.get('REMOTE_ADDR',''))
                     count=self.db.get(ip,(now+600,0))
@@ -502,7 +607,19 @@ class Gateway:
         if not re.fullmatch('/[A-Za-z0-9_. /-]+',path) or any(part in ('','.','..') for part in path[1:].split('/')):return failure('404 Not Found','Page not found.')
         f=(ROOT/path[1:]).resolve()
         if ROOT not in f.parents or not f.is_file() or path not in ('/AI-RULES.md','/README.md','/STATUS.md','/V4.md','/FrameKit-UI-112.md') and f.suffix not in ('.html','.css','.js','.jpg','.png','.webp','.svg','.woff','.ttf','.txt','.json'):return failure('404 Not Found','Page not found.')
-        public=path=='/index.html' or path.startswith(('/account/','/landing/','/guides/','/assets/','/studio/brands/')) or (path.startswith('/studio/') and f.suffix in ('.ttf','.jpg','.png'))
+        admin_public=path.startswith('/admin/') and path in (
+            '/admin/index.html','/admin/admin.css','/admin/admin.js',
+        )
+        if path.startswith('/admin/') or path.startswith('/api/admin/'):
+            if self._admin_disabled():
+                return failure('404 Not Found','Page not found.')
+        if path.startswith('/admin/') and not admin_public and not admin_user:
+            if f.suffix in ('.html',):
+                return redirect('/admin/index.html')
+            return failure('401 Unauthorized','Administrator sign-in required.')
+        if path=='/admin/index.html' and admin_user:
+            return redirect('/admin/dashboard.html')
+        public=path=='/index.html' or path.startswith(('/account/','/landing/','/guides/','/assets/','/studio/brands/')) or path.startswith('/admin/') or (path.startswith('/studio/') and f.suffix in ('.ttf','.jpg','.png'))
         if not public and not user:
             if f.suffix in ('.html','.md'):return redirect('/account/index.html?'+urlencode({'next':target(path+('?'+query if query else ''))}))
             return reply('Sign in required','401 Unauthorized')

@@ -4,7 +4,8 @@
 <p id="intro">Sign in or create your free account. Your selected design will be waiting for you.</p>
 <div id="methods"><button id="google" disabled><img alt="" src="../landing/media/google-color.svg">Continue with Google</button>
 <div class="line">or</div>
-<form id="send"><label>Email address<input type="email" required maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="error" placeholder="you@company.com" id="email"></label><button disabled class="primary">Send sign-in code →</button></form></div>
+<form id="send"><label>Email address<input type="email" required maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="error" placeholder="you@company.com" id="email"></label><button disabled class="primary" id="sendBtn">Send sign-in code →</button></form>
+<form id="adminSignin" hidden><label>Administrator password<input type="password" required autocomplete="current-password" id="adminPassword" aria-describedby="error"></label><button disabled class="primary" id="adminBtn">Open admin dashboard →</button></form></div>
 <form id="verify" hidden><label>6-digit code<input id="code" type="text" inputmode="numeric" aria-describedby="intro error" pattern="[0-9]{6}" autocomplete="one-time-code" required maxlength="6" placeholder="000000"></label><button class="primary">Open Studio →</button><div class="codeActions"><button type="button" id="resend">Resend code</button><button type="button" id="back">Change email</button></div></form>
 <p role="alert" id="error"></p><p id="notice" role="status">Connecting…</p></div>
 <a class="home" href="../landing/index.html">← Back to FrameKit</a></div>

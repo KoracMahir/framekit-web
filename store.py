@@ -554,6 +554,145 @@ class Store:
                 return None
         return {'id': plan_id, 'account_id': account_id, 'document': document}
 
+    def admin_session_get(self, sid):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT admin_email FROM admin_sessions
+                WHERE sid = %s AND expires_at > now()
+                """,
+                (sid,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {'email': row[0]}
+
+    def admin_session_put(self, sid, admin_email, expires_at):
+        with self._cursor() as cur:
+            cur.execute('DELETE FROM admin_sessions WHERE sid = %s', (sid,))
+            cur.execute(
+                """
+                INSERT INTO admin_sessions (sid, admin_email, expires_at)
+                VALUES (%s, %s, %s)
+                """,
+                (sid, admin_email, datetime.fromtimestamp(expires_at, timezone.utc)),
+            )
+
+    def admin_session_delete(self, sid):
+        with self._cursor() as cur:
+            cur.execute('DELETE FROM admin_sessions WHERE sid = %s', (sid,))
+
+    def admin_session_purge_expired(self):
+        with self._cursor() as cur:
+            cur.execute('DELETE FROM admin_sessions WHERE expires_at <= now()')
+
+    def admin_stats(self):
+        with self._cursor() as cur:
+            cur.execute('SELECT count(*)::int FROM accounts')
+            total_accounts = cur.fetchone()[0]
+            cur.execute(
+                """
+                SELECT count(*)::int FROM accounts
+                WHERE last_login_at IS NOT NULL AND last_login_at > now() - interval '7 days'
+                """
+            )
+            logins_7d = cur.fetchone()[0]
+            cur.execute(
+                'SELECT count(*)::int FROM server_sessions WHERE expires_at > now()'
+            )
+            active_sessions = cur.fetchone()[0]
+            cur.execute(
+                'SELECT count(*)::int FROM billing_entitlements WHERE active = true'
+            )
+            pro_active = cur.fetchone()[0]
+            cur.execute('SELECT count(*)::int FROM projects WHERE archived_at IS NULL')
+            active_projects = cur.fetchone()[0]
+            cur.execute(
+                """
+                SELECT count(*)::int FROM auth_otp_flows WHERE expires_at > now()
+                """
+            )
+            otp_pending = cur.fetchone()[0]
+        return {
+            'total_accounts': total_accounts,
+            'logins_last_7_days': logins_7d,
+            'active_sessions': active_sessions,
+            'pro_subscribers': pro_active,
+            'active_projects': active_projects,
+            'otp_flows_pending': otp_pending,
+        }
+
+    def admin_users_recent(self, limit=50):
+        limit = max(1, min(int(limit), 200))
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT a.email, a.created_at, a.last_login_at,
+                       coalesce(p.locale, 'en'),
+                       coalesce(b.plan, 'free'), coalesce(b.active, false)
+                FROM accounts a
+                LEFT JOIN user_profiles p ON p.account_id = a.id
+                LEFT JOIN billing_entitlements b ON b.account_id = a.id
+                ORDER BY a.created_at DESC
+                LIMIT %s
+                """,
+                (limit,),
+            )
+            rows = cur.fetchall()
+        out = []
+        for row in rows:
+            out.append(
+                {
+                    'email': row[0],
+                    'created_at': row[1].isoformat() if row[1] else None,
+                    'last_login_at': row[2].isoformat() if row[2] else None,
+                    'locale': row[3],
+                    'plan': row[4],
+                    'pro_active': bool(row[5]),
+                }
+            )
+        return out
+
+    def admin_activity_recent(self, limit=40):
+        limit = max(1, min(int(limit), 100))
+        events = []
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT event_type, received_at FROM billing_webhook_events
+                ORDER BY received_at DESC LIMIT %s
+                """,
+                (limit,),
+            )
+            for row in cur.fetchall():
+                events.append(
+                    {
+                        'kind': 'billing_webhook',
+                        'detail': row[0],
+                        'at': row[1].isoformat() if row[1] else None,
+                    }
+                )
+            cur.execute(
+                """
+                SELECT a.email, s.created_at FROM server_sessions s
+                JOIN accounts a ON a.id = s.account_id
+                WHERE s.expires_at > now()
+                ORDER BY s.created_at DESC LIMIT %s
+                """,
+                (min(limit, 25),),
+            )
+            for row in cur.fetchall():
+                events.append(
+                    {
+                        'kind': 'session_started',
+                        'detail': row[0],
+                        'at': row[1].isoformat() if row[1] else None,
+                    }
+                )
+        events.sort(key=lambda x: x.get('at') or '', reverse=True)
+        return events[:limit]
+
 
 def open_store():
     url = os.getenv('DATABASE_URL', '').strip()

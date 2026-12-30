@@ -129,3 +129,12 @@ CREATE TABLE IF NOT EXISTS mcp_plans (
 );
 
 CREATE INDEX IF NOT EXISTS mcp_plans_account_idx ON mcp_plans (account_id);
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  sid TEXT PRIMARY KEY,
+  admin_email TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS admin_sessions_expires_idx ON admin_sessions (expires_at);

@@ -12,12 +12,52 @@ async function request(url,options={}){
    return data
  }finally{clearTimeout(timeout)}
 }
+const ADMIN_EMAIL = "admin@framekit.us";
 let local = false,
   ready = false,
   pending = false,
   deadline = 0,
   timer,
-  recipient = "";
+  recipient = "",
+  adminEnabled = false,
+  adminMode = false;
+function normalizedEmail() {
+  return get("email").value.trim().toLowerCase();
+}
+function isAdminEmailAddress(email) {
+  return adminEnabled && email === ADMIN_EMAIL;
+}
+function setAdminMode(on) {
+  adminMode = on;
+  const methods = get("methods");
+  get("adminSignin").hidden = !on;
+  get("send").hidden = on;
+  if (on) {
+    get("google").hidden = true;
+    const line = document.querySelector(".line");
+    if (line) line.hidden = true;
+    document.querySelector("h1").innerHTML = "Admin <em>access.</em>";
+    get("intro").textContent =
+      "Enter the administrator password for this email. OTP and Google sign-in are not used for this account.";
+    get("adminPassword").value = "";
+    get("error").textContent = "";
+    get("adminPassword").focus();
+  } else {
+    get("adminSignin").hidden = true;
+    get("send").hidden = false;
+    document.querySelector("h1").innerHTML = "Sign in to <em>create.</em>";
+    get("intro").textContent = local
+      ? "Enter a test address to get a new code in your terminal."
+      : "Sign in or create your free account to open Studio. No credit card required.";
+    get("error").textContent = "";
+  }
+  controls(pending);
+}
+get("email")?.addEventListener("input", () => {
+  if (!adminEnabled) return;
+  const on = isAdminEmailAddress(normalizedEmail());
+  if (on !== adminMode) setAdminMode(on);
+});
 function mailFields(extra = {}) {
   const out = { ...extra };
   try {
@@ -54,6 +94,9 @@ get("code").onpaste = (e) => {
   }
 };
 function reset() {
+  adminMode = false;
+  get("adminSignin").hidden = true;
+  get("send").hidden = false;
   document.querySelector("h1").innerHTML = "Sign in to <em>create.</em>";
   get("methods").hidden = false;
   get("verify").hidden = true;
@@ -66,15 +109,49 @@ function controls(busy) {
   pending = busy;
   get("email").readOnly = busy;
   get("code").readOnly = busy;
-  get("send").querySelector("button").textContent = busy
-    ? "Please wait…"
-    : "Send sign-in code →";
+  if (get("adminPassword")) get("adminPassword").readOnly = busy;
+  get("sendBtn").textContent = busy ? "Please wait…" : "Send sign-in code →";
+  if (get("adminBtn"))
+    get("adminBtn").textContent = busy
+      ? "Please wait…"
+      : "Open admin dashboard →";
   get("verify").querySelector(".primary").textContent = busy
     ? "Please wait…"
     : "Continue →";
   for (const b of document.querySelectorAll("button"))
-    b.disabled = busy || !ready || (local && b.id === "google");
+    b.disabled =
+      busy ||
+      !ready ||
+      (local && b.id === "google") ||
+      (adminMode && (b.id === "google" || b.id === "resend"));
   countdown();
+}
+async function adminLogin() {
+  if (pending || !ready || !adminMode) return;
+  controls(true);
+  get("error").textContent = "";
+  try {
+    const data = await request("/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: normalizedEmail(),
+        password: get("adminPassword").value,
+        next: "/admin/dashboard.html",
+      }),
+    });
+    if (data.error) {
+      get("error").textContent = data.error;
+    } else if (data.ok && data.next) {
+      location.replace(data.next);
+      return;
+    } else {
+      throw Error();
+    }
+  } catch {
+    get("error").textContent = "Unable to connect. Please try again.";
+  }
+  controls(false);
 }
 async function submit(path, fields = {}) {
   if (pending || !ready) return;
@@ -125,7 +202,15 @@ get("back").onclick = reset;
 get("google").onclick = () => submit("google");
 get("send").onsubmit = (e) => {
   e.preventDefault();
+  if (isAdminEmailAddress(normalizedEmail())) {
+    setAdminMode(true);
+    return;
+  }
   submit("send", mailFields({ email: get("email").value }));
+};
+get("adminSignin").onsubmit = (e) => {
+  e.preventDefault();
+  adminLogin();
 };
 get("verify").onsubmit = (e) => {
   e.preventDefault();
@@ -137,7 +222,9 @@ request("/account/session")
   .then((data) => {
     if(typeof data.local!=='boolean')throw Error()
     local = data.local;
+    adminEnabled = data.admin_enabled === true;
     ready = true;
+    if (adminEnabled && isAdminEmailAddress(normalizedEmail())) setAdminMode(true);
     if(local||data.google===false){
       get("google").hidden = true;
       document.querySelector(".line").hidden = true;

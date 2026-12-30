@@ -23,6 +23,10 @@ gunicorn --bind 127.0.0.1:8080 --workers 1 --threads 8 'start:production()'
 
 5. Ispred aplikacije postavi HTTPS reverse proxy koji prosljeđuje originalni Host i sve putanje WSGI aplikaciji. Bez direktne isporuke Studio fajlova, cachea privatnih odgovora i logovanja kodova ili query parametara callbacka. Ograniči zahtjeve za prijavu na proxyju i kod providera. Ugrađeni brojač po REMOTE_ADDR iza proxyja može dijeliti limit između korisnika. Prilagodi ga infrastrukturi. Bez konfiguracije server se ne pokreće u stvarnom režimu.
 
+## Administrator
+
+Super-admin pristup je odvojen od korisničkih OTP sesija (`__Host-fk-admin` kolačić). U produkciji postavi `FRAMEKIT_ADMIN_EMAIL` i `FRAMEKIT_ADMIN_PASSWORD_HASH` (PBKDF2, generiši s `python3 admin_auth.py` — ne commituj vrijednosti). Na `/account/index.html` adresa administratora traži lozinku umjesto OTP-a; ostale adrese i dalje koriste kod. Nakon prijave otvara se `/admin/dashboard.html`. JSON: `GET /api/admin/stats`, `GET /api/admin/users`, `GET /api/admin/activity` (samo uz admin sesiju).
+
 ## Granice
 
 - Serverske sesije traju do sat vremena. Odjava poništava trenutnu FrameKit sesiju, ne odjavljuje Google račun. Sesije, pokušaji i OTP kontekst čuvaju se u memoriji jednog procesa. Restart ih poništava. Za više procesa uvedi zajednički session store s atomskim operacijama. Nema automatskog osvježavanja ni trenutne provjere opoziva računa kod providera.

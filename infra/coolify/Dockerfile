@@ -6,7 +6,7 @@ WORKDIR /app
 
 RUN pip install --no-cache-dir gunicorn==23.0.0 "psycopg[binary]==3.2.3" "pillow==11.1.0"
 
-COPY start.py store.py mail.py mail_templates.py creem.py mcp_compose.py mcp_http.py mcp_memory.py mcp_plans.py .
+COPY start.py store.py admin_auth.py mail.py mail_templates.py creem.py mcp_compose.py mcp_http.py mcp_memory.py mcp_plans.py .
 COPY mcp ./mcp
 COPY infra/coolify/schema.sql infra/coolify/schema.sql
 COPY infra/email infra/email
@@ -14,6 +14,7 @@ COPY index.html .
 COPY landing ./landing
 COPY studio ./studio
 COPY account ./account
+COPY admin ./admin
 COPY assets ./assets
 COPY guides ./guides
 COPY system ./system

@@ -12,6 +12,8 @@
 | [Plan cards](landing/pricing.html) | [Komponenta](system/landing-pricing.html) | [app.js](landing/app.js) | `.prices` |
 | [Share reward](landing/sharing.html) | [Komponenta](system/landing-sharing.html) | [app.js](landing/app.js) | `.perk` |
 | [Email & Google SSO](account/index.html) | [Postavljanje](AUTH.md) | [login.js](account/login.js) i [server](start.py) | `#methods` |
+| [Admin sign-in](admin/index.html) | [AUTH.md](AUTH.md) | [admin.js](admin/admin.js) i [start.py](start.py) | `#login` |
+| [Admin dashboard](admin/dashboard.html) | — | [admin.js](admin/admin.js) | `#stats` |
 | [Disclosure & footer](landing/faq.html) | [Komponenta](system/landing-faq.html) | [style.css](landing/style.css) | `details` |
 | [Canvas & navigation](studio/index.html) | [Komponenta](system/studio-index.html) | [app.js](studio/app.js) | `#space #strip` |
 | [Project switcher](studio/projects.html) | [Komponenta](system/studio-projects.html) | [interface.js](studio/interface.js) | `dialog` |
