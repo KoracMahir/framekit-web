@@ -42,6 +42,8 @@ Create (or use) a **standalone PostgreSQL** resource in the FrameKit project on 
 
 Set `RESEND_API_KEY` and `MAIL_FROM` on the Coolify application. Verify `framekit.us` in Resend (DNS records you added on Namecheap).
 
+Sign-in messages use HTML templates in `infra/email/` (language `en` or `bs`, design `studio`, `night`, or `minimal`). The server picks language from the account profile (`user_profiles.locale`), the sign-in request (`locale`), or `Accept-Language`. Design comes from profile `preferences.emailStyle` or Studio `fkMailPrefs` (`email_style` on `/account/send`).
+
 ## DNS (Namecheap → Coolify server)
 
 Until `framekit.us` resolves, HTTPS will not issue.

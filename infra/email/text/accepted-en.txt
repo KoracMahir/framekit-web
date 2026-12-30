@@ -1,0 +1,5 @@
+You can now collaborate in {{team}}.
+
+Open team — {{action_url}}
+
+FrameKit · hello@framekit.us

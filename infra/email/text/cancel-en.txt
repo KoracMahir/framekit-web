@@ -1,0 +1,3 @@
+Your {{plan}} access continues until {{date}}. Your subscription won’t renew.
+
+FrameKit · hello@framekit.us

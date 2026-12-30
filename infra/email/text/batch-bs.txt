@@ -1,0 +1,5 @@
+Preuzmi PNG datoteke za sve jezike projekta „{{project}}“ do {{date}}.
+
+Preuzmi ZIP — {{action_url}}
+
+FrameKit · hello@framekit.us

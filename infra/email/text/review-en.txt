@@ -1,0 +1,5 @@
+Preview “{{project}}” in the App Store and Google Play layouts. Check headline length and device framing before export.
+
+Review set — {{action_url}}
+
+FrameKit · hello@framekit.us

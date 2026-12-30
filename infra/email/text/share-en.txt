@@ -1,0 +1,5 @@
+{{name}} shared “{{project}}” with you.
+
+View project — {{action_url}}
+
+FrameKit · hello@framekit.us

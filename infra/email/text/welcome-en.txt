@@ -1,0 +1,5 @@
+Choose a template in Studio, add your screenshots, then preview your set for the App Store and Google Play.
+
+Open Studio — {{action_url}}
+
+FrameKit · hello@framekit.us

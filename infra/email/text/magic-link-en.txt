@@ -1,0 +1,7 @@
+This sign-in link expires in {{minutes}} minutes. Keep it private.
+
+Sign in — {{action_url}}
+
+If you didn’t request this, ignore this email.
+
+FrameKit · hello@framekit.us

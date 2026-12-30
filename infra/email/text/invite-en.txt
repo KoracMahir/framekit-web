@@ -1,0 +1,5 @@
+{{name}} invited you to join the team. This invitation expires on {{date}}.
+
+View invitation — {{action_url}}
+
+FrameKit · hello@framekit.us

@@ -1,0 +1,5 @@
+Your file for “{{project}}” is available until {{date}}.
+
+Download file — {{action_url}}
+
+FrameKit · hello@framekit.us

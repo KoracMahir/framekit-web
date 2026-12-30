@@ -1,0 +1,9 @@
+Hvala na uplati.
+
+Paket · {{plan}}
+Iznos · {{amount}}
+Datum · {{date}}
+
+Pogledaj račun — {{action_url}}
+
+FrameKit · hello@framekit.us

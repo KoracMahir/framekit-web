@@ -1,0 +1,5 @@
+Pregledaj projekat „{{project}}“ u prikazima za App Store i Google Play. Prije izvoza provjeri dužinu naslova i položaj uređaja.
+
+Pregledaj set — {{action_url}}
+
+FrameKit · hello@framekit.us

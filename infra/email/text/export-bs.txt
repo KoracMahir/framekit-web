@@ -1,0 +1,5 @@
+Datoteka projekta „{{project}}“ dostupna je do {{date}}.
+
+Preuzmi datoteku — {{action_url}}
+
+FrameKit · hello@framekit.us

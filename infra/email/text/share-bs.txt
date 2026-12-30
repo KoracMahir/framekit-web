@@ -1,0 +1,5 @@
+{{name}} s tobom dijeli projekat „{{project}}“.
+
+Pogledaj projekat — {{action_url}}
+
+FrameKit · hello@framekit.us

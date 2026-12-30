@@ -6,21 +6,19 @@ from email.message import EmailMessage
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from mail_templates import normalize_lang, normalize_style, render
 
-def _body(code):
-    return (
-        f'Your FrameKit sign-in code is {code}.\n\n'
-        'It expires in 10 minutes. If you did not request this, you can ignore this email.'
-    )
+_UA = 'FrameKit/1.0 (+https://framekit.us)'
 
 
-def _send_http(to_email, code, key, sender):
+def _send_http(to_email, subject, text, html_body, key, sender):
     payload = json.dumps(
         {
             'from': sender,
             'to': [to_email],
-            'subject': 'Your FrameKit sign-in code',
-            'text': _body(code),
+            'subject': subject,
+            'text': text,
+            'html': html_body,
         }
     ).encode()
     req = Request(
@@ -29,7 +27,7 @@ def _send_http(to_email, code, key, sender):
         {
             'Authorization': f'Bearer {key}',
             'Content-Type': 'application/json',
-            'User-Agent': 'FrameKit/1.0 (+https://framekit.us)',
+            'User-Agent': _UA,
         },
     )
     try:
@@ -41,12 +39,13 @@ def _send_http(to_email, code, key, sender):
         raise OSError(detail or 'email send failed') from err
 
 
-def _send_smtp(to_email, code, key, sender):
+def _send_smtp(to_email, subject, text, html_body, key, sender):
     msg = EmailMessage()
     msg['From'] = sender
     msg['To'] = to_email
-    msg['Subject'] = 'Your FrameKit sign-in code'
-    msg.set_content(_body(code))
+    msg['Subject'] = subject
+    msg.set_content(text)
+    msg.add_alternative(html_body, subtype='html')
     errors = []
     try:
         with smtplib.SMTP_SSL('smtp.resend.com', 465, timeout=20) as smtp:
@@ -68,22 +67,40 @@ def _send_smtp(to_email, code, key, sender):
     raise OSError('; '.join(errors) or 'smtp send failed')
 
 
-def send_login_code(to_email, code):
+def _deliver(to_email, subject, text, html_body):
     key = os.getenv('RESEND_API_KEY', '').strip()
     if not key:
         raise OSError('RESEND_API_KEY is not set')
     sender = os.getenv('MAIL_FROM', 'FrameKit <hello@framekit.us>').strip()
     mode = os.getenv('MAIL_TRANSPORT', 'auto').strip().lower()
     if mode == 'http':
-        _send_http(to_email, code, key, sender)
+        _send_http(to_email, subject, text, html_body, key, sender)
         return
     if mode == 'smtp':
-        _send_smtp(to_email, code, key, sender)
+        _send_smtp(to_email, subject, text, html_body, key, sender)
         return
     try:
-        _send_http(to_email, code, key, sender)
+        _send_http(to_email, subject, text, html_body, key, sender)
     except OSError as http_err:
         try:
-            _send_smtp(to_email, code, key, sender)
+            _send_smtp(to_email, subject, text, html_body, key, sender)
         except OSError as smtp_err:
             raise OSError(f'http: {http_err}; smtp: {smtp_err}') from smtp_err
+
+
+def send_transactional(to_email, scenario, lang='en', style='studio', **variables):
+    lang = normalize_lang(lang)
+    style = normalize_style(style)
+    subject, text, html_body = render(scenario, lang, style, variables)
+    _deliver(to_email, subject, text, html_body)
+
+
+def send_login_code(to_email, code, *, resend=False, lang='en', style='studio', minutes=10):
+    send_transactional(
+        to_email,
+        'resend' if resend else 'sign-in',
+        lang=lang,
+        style=style,
+        code=code,
+        minutes=minutes,
+    )

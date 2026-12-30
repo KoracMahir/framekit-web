@@ -1,0 +1,5 @@
+Sada možete sarađivati u timu {{team}}.
+
+Otvori tim — {{action_url}}
+
+FrameKit · hello@framekit.us

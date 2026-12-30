@@ -18,6 +18,19 @@ let local = false,
   deadline = 0,
   timer,
   recipient = "";
+function mailFields(extra = {}) {
+  const out = { ...extra };
+  try {
+    const prefs = JSON.parse(localStorage.getItem("fkMailPrefs") || "{}");
+    if (prefs.locale) out.locale = prefs.locale;
+    if (prefs.email_style) out.email_style = prefs.email_style;
+  } catch {}
+  if (!out.locale) {
+    const lang = document.documentElement.lang || "";
+    if (lang) out.locale = lang;
+  }
+  return out;
+}
 function countdown() {
   const delay = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
   get("resend").textContent = delay
@@ -26,7 +39,8 @@ function countdown() {
   get("resend").disabled = delay > 0 || pending;
   if (!delay) clearInterval(timer);
 }
-get("resend").onclick = () => submit("send", { email: recipient });
+get("resend").onclick = () =>
+  submit("send", mailFields({ email: recipient, resend: true }));
 get("code").oninput = (e) => {
   e.target.value = e.target.value.replace(/[^0-9]/g, "").slice(0, 6);
   get("error").textContent = "";
@@ -111,7 +125,7 @@ get("back").onclick = reset;
 get("google").onclick = () => submit("google");
 get("send").onsubmit = (e) => {
   e.preventDefault();
-  submit("send", { email: get("email").value });
+  submit("send", mailFields({ email: get("email").value }));
 };
 get("verify").onsubmit = (e) => {
   e.preventDefault();

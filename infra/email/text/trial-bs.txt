@@ -1,0 +1,5 @@
+Probni period završava {{date}}. Do tada provjeri svoj plan.
+
+Provjeri plan — {{action_url}}
+
+FrameKit · hello@framekit.us

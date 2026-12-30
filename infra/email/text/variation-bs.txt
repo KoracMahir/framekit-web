@@ -1,0 +1,5 @@
+Isprobaj drugi naslov ili raspored za projekat „{{project}}“ u posljednjoj besplatnoj varijaciji.
+
+Otvori Studio — {{action_url}}
+
+FrameKit · hello@framekit.us

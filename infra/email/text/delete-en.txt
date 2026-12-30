@@ -1,0 +1,8 @@
+Only enter this code if you want to permanently delete your FrameKit account.
+
+{{code}}
+Expires in {{minutes}} minutes.
+
+Never share this code. If you didn’t request it, you can ignore this email.
+
+FrameKit · hello@framekit.us

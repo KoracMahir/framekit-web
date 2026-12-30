@@ -6,6 +6,18 @@ const Workspace = (() => {
     const saved = localStorage.getItem("fkCanvasTone:"+document.documentElement.dataset.member);
     if (tones.includes(saved)) tone = saved;
   } catch {}
+  function syncMailPrefs() {
+    const email_style = tone === "graphite" ? "night" : "studio";
+    try {
+      localStorage.setItem(
+        "fkMailPrefs",
+        JSON.stringify({
+          locale: document.documentElement.lang || "en",
+          email_style,
+        }),
+      );
+    } catch {}
+  }
   function applyTone() {
     document.body.dataset.tone = tone;
     const b = $("#canvasTone");
@@ -25,11 +37,13 @@ const Workspace = (() => {
     toggle.onclick = () => {
       tone = tones.find((t) => t !== tone);
       applyTone();
+      syncMailPrefs();
       icons();
       try {
         localStorage.setItem("fkCanvasTone:"+document.documentElement.dataset.member, tone);
       } catch {}
     };
+    syncMailPrefs();
     if (!$("#libraryOptions")) {
       const options = document.createElement("details");
       options.id = "libraryOptions";

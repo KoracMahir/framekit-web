@@ -1,0 +1,9 @@
+Pretplata će se automatski obnoviti.
+
+Paket · {{plan}}
+Iznos · {{amount}}
+Datum · {{date}}
+
+Upravljaj pretplatom — {{action_url}}
+
+FrameKit · hello@framekit.us

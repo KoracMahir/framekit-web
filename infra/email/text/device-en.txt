@@ -1,0 +1,6 @@
+If this wasn’t you, review your active sessions in FrameKit.
+
+Device · {{device}}
+Date · {{date}}
+
+FrameKit · hello@framekit.us

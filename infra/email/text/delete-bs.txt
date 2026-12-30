@@ -1,0 +1,8 @@
+Unesi kod samo ako želiš trajno izbrisati svoj FrameKit račun.
+
+{{code}}
+Kod vrijedi {{minutes}} min.
+
+Ne dijeli kod ni s kim. Ako ne prepoznaješ ovaj zahtjev, zanemari poruku.
+
+FrameKit · hello@framekit.us

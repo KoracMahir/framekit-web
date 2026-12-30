@@ -1,0 +1,5 @@
+Odaberi predložak u Studiju, dodaj snimke ekrana i provjeri kako izgledaju u App Storeu i na Google Playu.
+
+Otvori Studio — {{action_url}}
+
+FrameKit · hello@framekit.us

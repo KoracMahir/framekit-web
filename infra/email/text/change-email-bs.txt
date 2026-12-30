@@ -1,0 +1,8 @@
+Unesi ovaj kod u FrameKit za dovršetak promjene e-mail adrese.
+
+{{code}}
+Kod vrijedi {{minutes}} min.
+
+Ne dijeli kod ni s kim. Ako ne prepoznaješ ovaj zahtjev, zanemari poruku.
+
+FrameKit · hello@framekit.us

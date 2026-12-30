@@ -1,0 +1,5 @@
+{{name}} ti šalje poziv u tim. Poziv vrijedi do {{date}}.
+
+Pogledaj poziv — {{action_url}}
+
+FrameKit · hello@framekit.us

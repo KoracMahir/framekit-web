@@ -1,0 +1,5 @@
+Download the localized PNG files for “{{project}}” before {{date}}.
+
+Download ZIP — {{action_url}}
+
+FrameKit · hello@framekit.us

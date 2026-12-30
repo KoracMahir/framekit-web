@@ -1,0 +1,7 @@
+Link za prijavu vrijedi {{minutes}} min. Zadrži ga za sebe.
+
+Prijavi se — {{action_url}}
+
+Ako ne prepoznaješ zahtjev, zanemari ovu poruku.
+
+FrameKit · hello@framekit.us

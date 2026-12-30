@@ -1,0 +1,5 @@
+Izvoz projekta „{{project}}“ nije uspio. Otvori projekat i pokušaj ponovo.
+
+Otvori projekat — {{action_url}}
+
+FrameKit · hello@framekit.us

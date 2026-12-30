@@ -1,0 +1,5 @@
+Link vrijedi {{minutes}} min. Ako ne želiš promijeniti lozinku, zanemari ovu poruku.
+
+Obnovi lozinku — {{action_url}}
+
+FrameKit · hello@framekit.us

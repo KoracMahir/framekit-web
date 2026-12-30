@@ -1,0 +1,5 @@
+Use your last variation to try a different headline or layout for “{{project}}”.
+
+Open Studio — {{action_url}}
+
+FrameKit · hello@framekit.us

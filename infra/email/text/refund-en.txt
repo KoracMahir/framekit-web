@@ -1,0 +1,6 @@
+Your refund is on its way to your original payment method.
+
+Amount · {{amount}}
+Date · {{date}}
+
+FrameKit · hello@framekit.us

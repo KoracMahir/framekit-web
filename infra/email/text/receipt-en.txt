@@ -1,0 +1,9 @@
+Thank you for your payment.
+
+Plan · {{plan}}
+Amount · {{amount}}
+Date · {{date}}
+
+View receipt — {{action_url}}
+
+FrameKit · hello@framekit.us

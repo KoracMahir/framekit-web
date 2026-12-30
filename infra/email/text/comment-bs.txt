@@ -1,0 +1,5 @@
+{{name}} komentariše tvoj projekat.
+
+Pročitaj komentar — {{action_url}}
+
+FrameKit · hello@framekit.us

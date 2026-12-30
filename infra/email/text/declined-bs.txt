@@ -1,0 +1,6 @@
+Provjeri način plaćanja u FrameKitu.
+
+Paket · {{plan}}
+Iznos · {{amount}}
+
+FrameKit · hello@framekit.us

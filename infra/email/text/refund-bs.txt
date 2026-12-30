@@ -1,0 +1,6 @@
+Iznos vraćamo na izvorni način plaćanja.
+
+Iznos · {{amount}}
+Datum · {{date}}
+
+FrameKit · hello@framekit.us

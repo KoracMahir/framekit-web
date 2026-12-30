@@ -1,0 +1,5 @@
+Uporedi naslove na svim jezicima projekta „{{project}}“. Provjeri jesu li riječi odsječene ili prelomljene na pogrešnom mjestu.
+
+Uporedi jezike — {{action_url}}
+
+FrameKit · hello@framekit.us

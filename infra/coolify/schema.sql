@@ -51,10 +51,13 @@ CREATE TABLE IF NOT EXISTS auth_otp_flows (
   dest TEXT NOT NULL,
   attempts INTEGER NOT NULL DEFAULT 5,
   expires_at TIMESTAMPTZ NOT NULL,
+  meta JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS auth_otp_flows_expires_idx ON auth_otp_flows (expires_at);
+
+ALTER TABLE auth_otp_flows ADD COLUMN IF NOT EXISTS meta JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 INSERT INTO app_settings (key, value, is_public) VALUES
   ('product_name', '"FrameKit"'::jsonb, true),

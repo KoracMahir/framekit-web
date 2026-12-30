@@ -1,0 +1,5 @@
+This link expires in {{minutes}} minutes. If you didn’t request a reset, ignore this email.
+
+Reset password — {{action_url}}
+
+FrameKit · hello@framekit.us

@@ -86,22 +86,38 @@ class Store:
             cur.execute('DELETE FROM server_sessions WHERE expires_at <= now()')
             cur.execute('DELETE FROM auth_otp_flows WHERE expires_at <= now()')
 
-    def otp_put(self, nonce, email, code_hash, dest, expires_at, attempts=5):
+    def profile_by_email(self, email):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT p.locale, p.preferences FROM accounts a
+                JOIN user_profiles p ON p.account_id = a.id
+                WHERE lower(a.email) = lower(%s)
+                """,
+                (email,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {'locale': row[0] or 'en', 'preferences': row[1] or {}}
+
+    def otp_put(self, nonce, email, code_hash, dest, expires_at, attempts=5, meta=None):
+        meta_json = json.dumps(meta or {})
         with self._cursor() as cur:
             cur.execute('DELETE FROM auth_otp_flows WHERE email = %s', (email,))
             cur.execute(
                 """
-                INSERT INTO auth_otp_flows (nonce, email, code_hash, dest, attempts, expires_at)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                INSERT INTO auth_otp_flows (nonce, email, code_hash, dest, attempts, expires_at, meta)
+                VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb)
                 """,
-                (nonce, email, code_hash, dest, attempts, expires_at),
+                (nonce, email, code_hash, dest, attempts, expires_at, meta_json),
             )
 
     def otp_get(self, nonce):
         with self._cursor() as cur:
             cur.execute(
                 """
-                SELECT email, code_hash, dest, attempts, expires_at FROM auth_otp_flows
+                SELECT email, code_hash, dest, attempts, expires_at, meta FROM auth_otp_flows
                 WHERE nonce = %s AND expires_at > now()
                 """,
                 (nonce,),
@@ -115,6 +131,7 @@ class Store:
                 'dest': row[2],
                 'attempts': row[3],
                 'expires_at': row[4],
+                'meta': row[5] if len(row) > 5 and row[5] else {},
             }
 
     def otp_delete(self, nonce):

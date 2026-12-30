@@ -1,0 +1,5 @@
+Your trial ends on {{date}}. Review your plan before then.
+
+Review plan — {{action_url}}
+
+FrameKit · hello@framekit.us

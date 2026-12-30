@@ -1,0 +1,8 @@
+Završi prijavu pomoću novog koda.
+
+{{code}}
+Kod vrijedi {{minutes}} min.
+
+Ne dijeli kod ni s kim. Ako ne prepoznaješ ovaj zahtjev, zanemari poruku.
+
+FrameKit · hello@framekit.us

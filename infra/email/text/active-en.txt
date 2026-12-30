@@ -1,0 +1,5 @@
+Your {{plan}} plan is ready to use.
+
+Open FrameKit — {{action_url}}
+
+FrameKit · hello@framekit.us

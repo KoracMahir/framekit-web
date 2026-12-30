@@ -1,0 +1,3 @@
+Paket {{plan}} možeš koristiti do {{date}}. Pretplata se neće obnoviti.
+
+FrameKit · hello@framekit.us

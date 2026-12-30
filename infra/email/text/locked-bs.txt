@@ -1,0 +1,3 @@
+Zabilježeno je previše pokušaja prijave. Pokušaj ponovo za {{minutes}} min.
+
+FrameKit · hello@framekit.us

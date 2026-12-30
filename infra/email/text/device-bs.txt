@@ -1,0 +1,6 @@
+Ako ne prepoznaješ prijavu, provjeri aktivne sesije u FrameKitu.
+
+Uređaj · {{device}}
+Datum · {{date}}
+
+FrameKit · hello@framekit.us

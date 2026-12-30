@@ -1,0 +1,5 @@
+Compare the headlines in each language for “{{project}}”. Look for cropped text and unexpected line breaks.
+
+Compare languages — {{action_url}}
+
+FrameKit · hello@framekit.us

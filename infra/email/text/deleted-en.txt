@@ -1,0 +1,3 @@
+Your FrameKit account was deleted on {{date}}.
+
+FrameKit · hello@framekit.us

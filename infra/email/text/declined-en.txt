@@ -1,0 +1,6 @@
+Check your payment method in FrameKit.
+
+Plan · {{plan}}
+Amount · {{amount}}
+
+FrameKit · hello@framekit.us

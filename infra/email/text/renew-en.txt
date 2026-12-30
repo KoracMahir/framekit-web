@@ -1,0 +1,9 @@
+Your subscription will renew automatically.
+
+Plan · {{plan}}
+Amount · {{amount}}
+Date · {{date}}
+
+Manage plan — {{action_url}}
+
+FrameKit · hello@framekit.us

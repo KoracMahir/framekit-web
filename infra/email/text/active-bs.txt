@@ -1,0 +1,5 @@
+Tvoj paket {{plan}} je spreman za korištenje.
+
+Otvori FrameKit — {{action_url}}
+
+FrameKit · hello@framekit.us

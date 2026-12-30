@@ -23,6 +23,18 @@ def target(s):
 METHODS = {'/account/'+name:'POST' for name in ('send','verify','google','logout')}
 METHODS.update({'/account/session':'GET, HEAD','/account/callback':'GET'})
 
+
+def _json_body_ok(obj):
+    if not isinstance(obj, dict):
+        return False
+    for key, val in obj.items():
+        if key == 'resend' and isinstance(val, bool):
+            continue
+        if not isinstance(val, str):
+            return False
+    return True
+
+
 class Gateway:
     def __init__(self,origin,local=False,deliver=None):
         self.origin=origin.rstrip('/')
@@ -53,6 +65,28 @@ class Gateway:
             self.store=None
         elif not self.pg_auth:
             self.store=None
+
+    def _accept_lang(self, header):
+        if not header:
+            return None
+        return header.split(',')[0].split(';')[0].strip() or None
+
+    def _mail_prefs(self, email, obj, accept_lang):
+        from mail_templates import normalize_lang, normalize_style
+
+        lang = (obj.get('locale') or '').strip() or None
+        style = (obj.get('email_style') or obj.get('emailStyle') or '').strip() or None
+        if self.store:
+            prof = self.store.profile_by_email(email)
+            if prof:
+                if not lang:
+                    lang = prof.get('locale')
+                prefs = prof.get('preferences') or {}
+                if not style:
+                    style = prefs.get('emailStyle') or prefs.get('email_style')
+        if not lang:
+            lang = self._accept_lang(accept_lang)
+        return normalize_lang(lang), normalize_style(style)
 
     def _session_user(self,sid,now):
         if not sid:return None
@@ -150,7 +184,7 @@ class Gateway:
         if path=='/account/session':
             return api(user=user,local=self.local,google=not self.local and not self.pg_auth,
                        mail_ready=bool(self.pg_auth and os.getenv('RESEND_API_KEY','').strip()))
-        def finish(auth,dest):
+        def finish(auth,dest,flow_meta=None):
             account=auth['user']
             if not isinstance(account,dict):raise ValueError()
             if not account.get('email_confirmed_at') or not account.get('id') or not account.get('email'):raise ValueError()
@@ -165,6 +199,16 @@ class Gateway:
                 self.db.pop(('session',token()),None)
             if self.store:
                 self.store.upsert_account(identity)
+                if isinstance(flow_meta,dict) and flow_meta:
+                    loc=flow_meta.get('locale')
+                    style=flow_meta.get('email_style')
+                    patch_locale=loc if loc else None
+                    patch_prefs=None
+                    if style:
+                        prof=self.store.profile_get(identity['id']) or {}
+                        patch_prefs={**(prof.get('preferences') or {}),'emailStyle':style}
+                    if patch_locale or patch_prefs:
+                        self.store.profile_patch(identity['id'],locale=patch_locale,preferences=patch_prefs)
                 self.store.session_put(sid,identity,expires)
             else:
                 with self.lock:self.db[('session',sid)]=(expires,identity)
@@ -185,7 +229,7 @@ class Gateway:
                 length=int(e.get('CONTENT_LENGTH') or 0)
                 if not 0<length<=4096:raise ValueError()
                 obj=json.loads(e['wsgi.input'].read(length))
-                if not isinstance(obj,dict) or not all(isinstance(v,str) for v in obj.values()):raise ValueError()
+                if not _json_body_ok(obj):raise ValueError()
             except (ValueError,RecursionError):return failure('400 Bad Request','Invalid request.')
             if path=='/account/logout':
                 sid=token()
@@ -225,7 +269,10 @@ class Gateway:
                         if not os.getenv('RESEND_API_KEY','').strip():
                             return api(error='Sign-in email is not configured on the server yet. Please try again later.')
                         from mail import send_login_code
-                        send_login_code(email,code)
+                        resend=obj.get('resend') is True
+                        lang,style=self._mail_prefs(email,obj,e.get('HTTP_ACCEPT_LANGUAGE',''))
+                        send_login_code(email,code,resend=resend,lang=lang,style=style,minutes=10)
+                        otp_meta={'locale':lang,'email_style':style}
                     else:
                         self.provider('otp',{'email':email,'create_user':True})
                         code=None
@@ -237,7 +284,7 @@ class Gateway:
                     if self.pg_auth:
                         from datetime import datetime, timezone
                         exp=datetime.fromtimestamp(now+600,timezone.utc)
-                        self.store.otp_put(nonce,email,hashlib.sha256(code.encode()).hexdigest(),dest,exp)
+                        self.store.otp_put(nonce,email,hashlib.sha256(code.encode()).hexdigest(),dest,exp,meta=otp_meta if self.pg_auth else None)
                     else:
                         with self.lock:self.db[('email',nonce)]=(now+600,email,code,dest,5)
                 except Exception as err:
@@ -257,7 +304,7 @@ class Gateway:
                             raise ValueError()
                         self.store.otp_delete(flow_nonce)
                         auth={'user':dict(email=flow['email'],id=flow['email'],email_confirmed_at=True),'expires_in':3600}
-                        return finish(auth,flow['dest'])
+                        return finish(auth,flow['dest'],flow.get('meta'))
                     except (KeyError,OSError,ValueError,TypeError,OverflowError):
                         left=flow['attempts']-1
                         if left>0:
