@@ -229,16 +229,20 @@ class Gateway:
                     else:
                         self.provider('otp',{'email':email,'create_user':True})
                         code=None
-                except (ValueError,OSError) as err:
+                except Exception as err:
                     print('account/send failed:', type(err).__name__, str(err)[:240], flush=True)
                     return api(error='Could not send a code. Please try again later.')
                 nonce=secrets.token_urlsafe(32)
-                if self.pg_auth:
-                    from datetime import datetime, timezone
-                    exp=datetime.fromtimestamp(now+600,timezone.utc)
-                    self.store.otp_put(nonce,email,hashlib.sha256(code.encode()).hexdigest(),dest,exp)
-                else:
-                    with self.lock:self.db[('email',nonce)]=(now+600,email,code,dest,5)
+                try:
+                    if self.pg_auth:
+                        from datetime import datetime, timezone
+                        exp=datetime.fromtimestamp(now+600,timezone.utc)
+                        self.store.otp_put(nonce,email,hashlib.sha256(code.encode()).hexdigest(),dest,exp)
+                    else:
+                        with self.lock:self.db[('email',nonce)]=(now+600,email,code,dest,5)
+                except Exception as err:
+                    print('account/send otp store failed:', type(err).__name__, str(err)[:240], flush=True)
+                    return api(error='Could not send a code. Please try again later.')
                 cookie('-flow',nonce,600)
                 return api(sent=True)
             if path=='/account/verify':
