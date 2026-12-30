@@ -22,6 +22,7 @@ Set in Coolify (secrets manager). Do **not** commit values.
 | `DATABASE_URL` | PostgreSQL connection string (Coolify **framekit-postgres** internal URL). **Required** for production auth + data. |
 | `RESEND_API_KEY` | Resend API key (Coolify secret). Required to **send** email sign-in codes. |
 | `MAIL_FROM` | e.g. `FrameKit <hello@framekit.us>` (must match Resend-verified domain) |
+| `MAIL_TRANSPORT` | Optional: `auto` (default, SMTP then HTTP API), `smtp`, or `http` |
 
 Production auth is **PostgreSQL + email OTP** (codes in `auth_otp_flows`, sessions in `server_sessions`). No Supabase bill. Google SSO is off in this mode; use email codes.
 
