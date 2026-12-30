@@ -89,6 +89,7 @@ Production serves **v19** via `start.py` (Gunicorn), not the Phase 1 Vite dev st
 | Base directory | repository root |
 | Container port | `8000` |
 | Public domain | configure in Coolify (e.g. `https://framekit.us`) |
+| `DATABASE_URL` | Coolify PostgreSQL (accounts, sessions, public site copy, optional server-side projects) |
 
 Configure SMTP for OTP inside **Supabase** (e.g. Resend as SMTP host — API keys belong in Supabase/Coolify secrets only). Do **not** run `start.py --local`, Phase 1 auto-login, or `:5173` dev proxies in production.
 
