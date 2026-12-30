@@ -1,0 +1,13 @@
+{
+  "resource": "https://mcp.framekit.example/mcp",
+  "authorization_servers": [
+    "https://auth.framekit.example"
+  ],
+  "scopes_supported": [
+    "projects.read",
+    "proposals.write"
+  ],
+  "bearer_methods_supported": [
+    "header"
+  ]
+}

@@ -1,0 +1,212 @@
+"""FrameKit WSGI application. Local preview: python3 start.py --local"""
+import base64, hashlib, json, mimetypes, os, re, secrets, sys, time
+from http.cookies import SimpleCookie, CookieError
+from pathlib import Path
+from threading import RLock
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import Request, urlopen
+
+from wsgiref.simple_server import make_server, WSGIRequestHandler
+from socketserver import ThreadingMixIn
+from wsgiref.simple_server import WSGIServer
+
+ROOT = Path(__file__).resolve().parent
+HOME = '/studio/index.html'
+def target(s):
+    if s in ('/README.md','/AI-RULES.md','/STATUS.md','/V4.md','/FrameKit-UI-112.md') and (ROOT/s[1:]).is_file():return s
+    if not re.fullmatch(r'/(?:studio/|system/|wireframes/)?[a-z0-9-]*(?:\.html)?(?:\?[a-zA-Z0-9.%&_=+~-]{0,1000})?(?:#[a-z0-9/-]{1,80})?',s):
+        return HOME
+    path=s.split('#')[0].split('?')[0]
+    if path.endswith('/'):path+='index.html'
+    return s if path!='/' and path.endswith('.html') and (ROOT/path[1:]).is_file() else HOME
+
+METHODS = {'/account/'+name:'POST' for name in ('send','verify','google','logout')}
+METHODS.update({'/account/session':'GET, HEAD','/account/callback':'GET'})
+
+class Gateway:
+    def __init__(self,origin,local=False,deliver=None):
+        self.origin=origin.rstrip('/')
+        self.local=local
+        self.deliver=deliver or (lambda email,code:print('LOCAL ONLY',email,code,flush=True))
+        self.host=urlsplit(self.origin).netloc
+        self.api=os.getenv('SUPABASE_URL','').rstrip('/')
+        self.key=os.getenv('SUPABASE_PUBLISHABLE_KEY','')
+        if local:
+            if not re.fullmatch(r'http://127\.0\.0\.1:\d+',self.origin):raise ValueError('Local mode requires loopback')
+        elif not (re.fullmatch(r'https://[a-z0-9.-]+(?::\d+)?',self.origin) and re.fullmatch(r'https://[a-z0-9.-]+',self.api) and self.key):
+            raise RuntimeError('Set FRAMEKIT_ORIGIN, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. For development use python3 start.py --local')
+        self.cookie='fkLocal' if local else '__Host-fk'
+        self.db={}
+        self.lock=RLock()
+
+    def provider(self,path,payload):
+        req=Request(self.api+'/auth/v1/'+path,json.dumps(payload).encode(),{'apikey':self.key,'Content-Type':'application/json'})
+        with urlopen(req,timeout=10) as r:return json.load(r)
+
+    def __call__(self,e,start_response):
+        path=e['PATH_INFO']
+        query=e.get('QUERY_STRING','')
+        method=e['REQUEST_METHOD']
+        now=int(time.time())
+        cookies=SimpleCookie()
+        try:cookies.load(e.get('HTTP_COOKIE',''))
+        except CookieError:pass
+        def token(suffix=''):
+            c=cookies.get(self.cookie+suffix)
+            return c.value if c else ''
+        headers=[('Cache-Control','private, no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer'),('X-Frame-Options','SAMEORIGIN'),('Content-Security-Policy',"frame-ancestors 'self'; base-uri 'none'; object-src 'none'")]
+        def cookie(suffix,value,ttl):
+            headers.append(('Set-Cookie',self.cookie+suffix+'='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+str(ttl)+('' if self.local else '; Secure')))
+        def reply(body='',status='200 OK',mime='text/plain; charset=utf-8'):
+            data=body if isinstance(body,bytes) else body.encode()
+            start_response(status,headers+[('Content-Type',mime),('Content-Length',str(len(data)))])
+            return [data if method!='HEAD' else b'']
+        def redirect(url):
+            headers.append(('Location',url))
+            return reply('','303 See Other')
+        def api(**obj):return reply(json.dumps(obj),mime='application/json')
+        if e.get('HTTP_HOST')!=self.host:return reply('Invalid host','400 Bad Request')
+        def failure(status,message):
+            if path in METHODS or method=='POST' or path.startswith('/account/') and '.' not in path:
+                return reply(json.dumps(dict(error=message)),status,'application/json')
+            if status.startswith('404') and 'text/html' in e.get('HTTP_ACCEPT',''):
+                return reply('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found · FrameKit</title><style>body{margin:12vh 8vw;font:18px system-ui;background:#faf9f5;color:#171c1b}a{display:inline-block;padding:14px 18px;border-radius:12px;background:#156551;color:white;text-decoration:none}</style><strong>FrameKit / 404</strong><h1>Page not found</h1><p>Check the address or return to your workspace.</p><a href="/">Home</a> <a href="/studio/">Open Studio</a></html>',status,'text/html; charset=utf-8')
+            return reply(message,status)
+        allowed=METHODS.get(path,'GET, HEAD')
+        if method not in allowed.split(', '):
+            headers.append(('Allow',allowed))
+            return failure('405 Method Not Allowed','Method not allowed.')
+        with self.lock:
+            for key in [k for k,v in self.db.items() if v[0]<=now]:del self.db[key]
+            user=self.db.get(('session',token()),(0,None))[1]
+        if path=='/account/session':
+            return api(user=user,local=self.local)
+        def finish(auth,dest):
+            account=auth['user']
+            if not isinstance(account,dict):raise ValueError()
+            if not account.get('email_confirmed_at') or not account.get('id') or not account.get('email'):raise ValueError()
+            identity={'id':hashlib.sha256((('local' if self.local else self.api)+account['id']).encode()).hexdigest(),'email':account['email']}
+            ttl=min(3600,int(auth['expires_in']))
+            if ttl<1:raise ValueError()
+            sid=secrets.token_urlsafe(32)
+            with self.lock:
+                self.db.pop(('session',token()),None)
+                self.db[('session',sid)]=(now+ttl,identity)
+            cookie('',sid,ttl)
+            cookie('-flow','',0)
+            return redirect(dest) if method=='GET' else api(next=dest)
+        if path=='/account/callback':
+            with self.lock:flow=self.db.pop(('google',token('-flow')),None)
+            if flow and not self.local:
+                try:
+                    data=self.provider('token?grant_type=pkce',{'auth_code':parse_qs(query)['code'][0],'code_verifier':flow[1]})
+                    return finish(data,flow[2])
+                except (KeyError,ValueError,OSError,TypeError,OverflowError):pass
+            return redirect('/account/index.html?'+urlencode({'error':'sso','next':flow[2] if flow else HOME}))
+        if method=='POST':
+            if e.get('HTTP_ORIGIN')!=self.origin or e.get('CONTENT_TYPE','').split(';')[0].strip().lower()!='application/json':return failure('403 Forbidden','Request rejected. Reload and try again.')
+            try:
+                length=int(e.get('CONTENT_LENGTH') or 0)
+                if not 0<length<=4096:raise ValueError()
+                obj=json.loads(e['wsgi.input'].read(length))
+                if not isinstance(obj,dict) or not all(isinstance(v,str) for v in obj.values()):raise ValueError()
+            except (ValueError,RecursionError):return failure('400 Bad Request','Invalid request.')
+            if path=='/account/logout':
+                with self.lock:
+                    self.db.pop(('session',token()),None)
+                    for t in ('google','email'):self.db.pop((t,token('-flow')),None)
+                cookie('','',0);cookie('-flow','',0)
+                return api(ok=True)
+            dest=target(obj.get('next',''))
+            if path=='/account/google' and self.local:return failure('503 Service Unavailable','Use an email code in local mode.')
+            if path=='/account/google':
+                verifier=secrets.token_urlsafe(48)
+                challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
+                nonce=secrets.token_urlsafe(32)
+                with self.lock:self.db[('google',nonce)]=(now+600,verifier,dest)
+                cookie('-flow',nonce,600)
+                return api(next=self.api+'/auth/v1/authorize?'+urlencode(dict(provider='google',redirect_to=self.origin+'/account/callback',code_challenge=challenge,code_challenge_method='s256')))
+            if path=='/account/send':
+                email=obj.get('email','').strip().lower()
+                if any(0xd800<=ord(c)<=0xdfff for c in email) or len(email)>254 or not re.fullmatch(r'[^\s@\x00-\x1f\x7f]+@[^\s@\x00-\x1f\x7f]+\.[^\s@\x00-\x1f\x7f]+',email):return api(error='Enter a valid email address.')
+                with self.lock:
+                    ip=('ip',e.get('REMOTE_ADDR',''))
+                    count=self.db.get(ip,(now+600,0))
+                    if count[1]>=60:return api(error='Too many requests. Try again later.')
+                    if ('sent',email) in self.db:
+                        delay=max(1,self.db[('sent',email)][0]-now)
+                        return api(error=f'Please wait {delay} seconds before requesting another code.')
+                    self.db[ip]=(count[0],count[1]+1)
+                    self.db[('sent',email)]=(now+60,)
+                code=f'{secrets.randbelow(1000000):06d}' if self.local else None
+                try:
+                    if self.local:self.deliver(email,code)
+                    else:self.provider('otp',{'email':email,'create_user':True})
+                except (ValueError,OSError):return api(error='Could not send a code. Please try again later.')
+                nonce=secrets.token_urlsafe(32)
+                with self.lock:self.db[('email',nonce)]=(now+600,email,code,dest,5)
+                cookie('-flow',nonce,600)
+                return api(sent=True)
+            if path=='/account/verify':
+                key=('email',token('-flow'))
+                with self.lock:flow=self.db.pop(key,None)
+                if not flow:return api(error='Request a new code to continue.',restart=True)
+                code=obj.get('code','')
+                try:
+                    if not re.fullmatch('[0-9]{6}',code):raise ValueError()
+                    if self.local:
+                        if not secrets.compare_digest(code,flow[2]):raise ValueError()
+                        auth={'user':dict(email=flow[1],id=flow[1],email_confirmed_at=True),'expires_in':3600}
+                    else:auth=self.provider('verify',dict(type='email',email=flow[1],token=code))
+                    return finish(auth,flow[3])
+                except (KeyError,OSError,ValueError,TypeError,OverflowError):
+                    if flow[4]>1:
+                        with self.lock:self.db[key]=(*flow[:4],flow[4]-1)
+                    return api(error='Invalid or expired code.' if flow[4]>1 else 'Request a new code to continue.',restart=flow[4]<=1)
+            return failure('404 Not Found','Page not found.')
+        if path=='/robots.txt':
+            return reply('User-agent: *\nAllow: /\nSitemap: '+self.origin+'/sitemap.xml\n')
+        if path=='/sitemap.xml':
+            urls=['/landing/index.html']+['/guides/'+p.name for p in sorted((ROOT/'guides').glob('*.html'))]
+            return reply('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+self.origin+url+'</loc></url>' for url in urls)+'</urlset>',mime='application/xml')
+        if path.endswith('/'):path+='index.html' 
+        if not re.fullmatch('/[A-Za-z0-9_. /-]+',path) or any(part in ('','.','..') for part in path[1:].split('/')):return failure('404 Not Found','Page not found.')
+        f=(ROOT/path[1:]).resolve()
+        if ROOT not in f.parents or not f.is_file() or path not in ('/AI-RULES.md','/README.md','/STATUS.md','/V4.md','/FrameKit-UI-112.md') and f.suffix not in ('.html','.css','.js','.jpg','.png','.webp','.svg','.woff','.ttf','.txt','.json'):return failure('404 Not Found','Page not found.')
+        public=path=='/index.html' or path.startswith(('/account/','/landing/','/guides/','/assets/','/studio/brands/')) or (path.startswith('/studio/') and f.suffix in ('.ttf','.jpg','.png'))
+        if not public and not user:
+            if f.suffix in ('.html','.md'):return redirect('/account/index.html?'+urlencode({'next':target(path+('?'+query if query else ''))}))
+            return reply('Sign in required','401 Unauthorized')
+        if path=='/account/index.html' and user:return redirect(target(parse_qs(query).get('next',[HOME])[0]))
+        content=f.read_bytes()
+        if f.suffix=='.html':
+            if path=='/landing/index.html' or path.startswith('/guides/'):
+                url=self.origin+path
+                social='<link rel="canonical" href="'+url+'"><meta property="og:url" content="'+url+'">'
+                for field,pattern in [('title',r'<title>(.*?)</title>'),('description',r'<meta name="description" content="([^"]+)">')]:
+                    match=re.search(pattern,content.decode())
+                    if match:social+='<meta property="og:'+field+'" content="'+match[1]+'">'
+                artwork=re.search(rb'src="(?:../landing/)?media/(demo[0-9]+-[0-9].webp)"',content)
+                if artwork:social+='<meta property="og:image" content="'+self.origin+'/landing/media/'+artwork[1].decode()+'">'
+                content=content.replace(b'</head>',social.encode()+b'</head>',1)
+            elif path=='/index.html':
+                headers.append(('Link','<'+self.origin+'/landing/index.html>; rel="canonical"'))
+            else:headers.append(('X-Robots-Tag','noindex'))
+        if f.suffix=='.md':return reply(content)
+        if f.suffix=='.html' and (ROOT/'hub.html').exists():
+            content=content.replace(b'<html ',b'<html data-catalog="1" ',1)
+        if f.suffix=='.html' and user:
+            content=content.replace(b'<html ',b'<html data-member="'+user['id'].encode()+b'" ',1)
+        return reply(content,mime=mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
+
+class Server(ThreadingMixIn,WSGIServer):
+    daemon_threads=True
+class Quiet(WSGIRequestHandler):
+    def log_message(self,*args):pass
+def production():return Gateway(os.getenv('FRAMEKIT_ORIGIN',''))
+if __name__=='__main__':
+    origin='http://127.0.0.1:8080'
+    app=Gateway(origin,True) if sys.argv[1:]==['--local'] else production()
+    with make_server('127.0.0.1',8080,app,server_class=Server,handler_class=Quiet) as srv:
+        print(app.origin, 'Local test codes only' if app.local else 'SSO + email',flush=True)
+        srv.serve_forever()

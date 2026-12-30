@@ -1,0 +1,20 @@
+{
+  "name": "@framekit/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./openapi.json": "./spec/openapi.json",
+    "./mcp-tools.json": "./spec/mcp-tools.json",
+    "./project.schema.json": "./spec/project.schema.json"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@framekit/fixtures": "workspace:*",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  }
+}

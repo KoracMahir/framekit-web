@@ -1,0 +1,90 @@
+{
+  "projectId": "pj_riva",
+  "name": "Riva",
+  "revision": 17,
+  "schemaVersion": 1,
+  "rendererVersion": "pilot-1",
+  "sets": [
+    {
+      "platform": "ios",
+      "locale": "en",
+      "screens": [
+        {
+          "screenId": "sc_1",
+          "title": "Find a cove",
+          "position": 1,
+          "assetId": "img_1",
+          "background": {
+            "kind": "Tracks",
+            "seed": 1,
+            "colors": [
+              "#B0E4FF",
+              "#5AB0FD",
+              "#3549CC"
+            ]
+          }
+        },
+        {
+          "screenId": "sc_2",
+          "title": "Explore Oia",
+          "position": 2,
+          "assetId": "img_2",
+          "background": {
+            "kind": "Tracks",
+            "seed": 2,
+            "colors": [
+              "#B0E4FF",
+              "#5AB0FD",
+              "#3549CC"
+            ]
+          }
+        },
+        {
+          "screenId": "sc_3",
+          "title": "Drive the coast",
+          "position": 3,
+          "assetId": "img_3",
+          "background": {
+            "kind": "Tracks",
+            "seed": 3,
+            "colors": [
+              "#B0E4FF",
+              "#5AB0FD",
+              "#3549CC"
+            ]
+          }
+        },
+        {
+          "screenId": "sc_4",
+          "title": "Plan each day",
+          "position": 4,
+          "assetId": "img_4",
+          "background": {
+            "kind": "Tracks",
+            "seed": 4,
+            "colors": [
+              "#B0E4FF",
+              "#5AB0FD",
+              "#3549CC"
+            ]
+          }
+        },
+        {
+          "screenId": "sc_5",
+          "title": "Save places",
+          "position": 5,
+          "assetId": "img_5",
+          "background": {
+            "kind": "Tracks",
+            "seed": 5,
+            "colors": [
+              "#B0E4FF",
+              "#5AB0FD",
+              "#3549CC"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

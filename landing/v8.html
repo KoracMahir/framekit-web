@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>
+      FrameKit — Design screenshots for the App Store and Google Play
+    </title>
+    <meta
+      name="description"
+      content="Turn your app screens into a coordinated set of store screenshots. Choose a template, edit headlines, preview and export PNGs in your browser."
+    />
+    <link rel="icon" href="../assets/framekit.svg" />
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="../assets/wire.css" />
+    <script src="../assets/sample.js"></script>
+    <script defer src="home.js"></script>
+    <script defer src="demo.js"></script>
+  </head>
+  <body id="top">
+    <header class="wrap">
+      <a class="brand" href="#top"
+        ><img
+          src="../assets/framekit.svg"
+          width="36"
+          height="36"
+          alt=""
+        />FrameKit</a
+      >
+      <nav>
+        <a href="#playground">Live studio</a><a href="#templates">Templates</a
+        ><a href="#showcase">Showcase</a><a href="#faq">FAQ</a>
+      </nav>
+      <a class="button" href="../studio/index.html"
+        >Open studio <span class="diagonal" aria-hidden="true">→</span></a
+      >
+    </header>
+    <main>
+      <section class="hero wrap">
+        <div class="intro">
+          <div class="eyebrow">App Store &amp; Google Play</div>
+          <h1>App screenshots<br />worth a <em>second look.</em></h1>
+          <p>
+            Design a full set of store screenshots, adapt the copy for each
+            market and export both stores from one workspace.
+          </p>
+          <div class="actions">
+            <a class="button" href="../studio/index.html"
+              >Open studio <span>→</span></a
+            ><a href="#showcase">See examples ↓</a>
+          </div>
+        </div>
+        <div id="playground">
+          <div class="demoHead">
+            <strong><i></i> Live studio</strong>
+            <div class="switch">
+              <button data-option="store" value="0">App Store</button
+              ><button data-option="store" value="1">Google Play</button>
+            </div>
+          </div>
+          <div class="screens">
+            <button aria-label="Edit screen 1">
+              <canvas width="420" height="912"></canvas></button
+            ><button aria-label="Edit screen 2">
+              <canvas width="420" height="912"></canvas></button
+            ><button aria-label="Edit screen 3">
+              <canvas width="420" height="912"></canvas></button
+            ><button aria-label="Edit screen 4">
+              <canvas width="420" height="912"></canvas>
+            </button>
+          </div>
+          <div class="designTools">
+            <label
+              ><span>Headline · <b id="number">01</b></span
+              ><input id="headline" maxlength="48"
+            /></label>
+            <div class="palettes">
+              <span>Style</span>
+              <div>
+                <button
+                  data-option="style"
+                  aria-label="Riviera"
+                  title="Riviera"
+                  value="0"
+                ></button
+                ><button
+                  data-option="style"
+                  title="Meadow"
+                  aria-label="Meadow"
+                  value="1"
+                ></button
+                ><button
+                  data-option="style"
+                  aria-label="Dusk"
+                  title="Dusk"
+                  value="2"
+                ></button
+                ><button
+                  data-option="style"
+                  aria-label="Pop"
+                  title="Pop"
+                  value="3"
+                ></button>
+              </div>
+            </div>
+          </div>
+          <div class="demoFoot">
+            <button id="restore">Reset</button
+            ><a class="continue" href="../studio/index.html?design=preview"
+              >Edit this set →</a
+            >
+          </div>
+          <small role="status"></small>
+        </div>
+      </section>
+      <section
+        id="templates"
+        aria-label="Screenshot templates"
+        aria-roledescription="carousel"
+      >
+        <div class="wrap sectionHeader">
+          <div class="eyebrow">Template library</div>
+          <h2>Find your <em>style.</em></h2>
+          <p>Choose a cover to open its four-screen set.</p>
+        </div>
+        <div class="stage"><div class="deck"></div></div>
+        <div class="controls">
+          <button aria-label="Previous template">←</button>
+          <a
+            id="choice"
+            aria-live="polite"
+            href="../studio/index.html?template=0"
+            >Use Field Notes ↗</a
+          >
+          <button aria-label="Next template">→</button>
+        </div>
+      </section>
+
+      <section id="showcase">
+        <div class="wrap">
+          <div class="eyebrow">Showcase</div>
+          <h2>One app, <em>two languages.</em></h2>
+          <p>
+            Switch between English and Bosnian to see how each headline fits.
+          </p>
+          <div class="examples">
+            <div class="switch">
+              <button data-option="example" value="streakscape">
+                Streakscape</button
+              ><button data-option="example" value="dreamthread">
+                DreamThread</button
+              ><button data-option="example" value="roomfit">RoomFit</button
+              ><button data-option="example" value="howmch">Howmch</button>
+            </div>
+            <div class="switch">
+              <button data-option="language" value="en-US">English</button
+              ><button data-option="language" value="bs-BA">Bosanski</button>
+            </div>
+          </div>
+          <div class="screens">
+            <canvas width="420" height="912"></canvas
+            ><canvas width="420" height="912"></canvas
+            ><canvas width="420" height="912"></canvas
+            ><canvas width="420" height="912"></canvas>
+          </div>
+          <small role="status"></small
+          ><a class="continue" href="../studio/index.html?design=preview"
+            >Open this example in Studio →</a
+          >
+        </div>
+      </section>
+      <section class="wrap workflow" id="workflow">
+        <div>
+          <div class="eyebrow">From design to delivery</div>
+          <h2>Ready for <em>both stores.</em></h2>
+        </div>
+        <div>
+          <article>
+            <b>01</b>
+            <div>
+              <h3>Bring your screens</h3>
+              <p>
+                Drop in PNG, JPG or WebP files. Choose a phone or tablet and
+                adjust how each screen fits.
+              </p>
+            </div>
+          </article>
+          <article>
+            <b>02</b>
+            <div>
+              <h3>Compare versions side by side</h3>
+              <p>
+                Use the board to compare headlines, layouts and translations
+                before choosing a set.
+              </p>
+            </div>
+          </article>
+          <article>
+            <b>03</b>
+            <div>
+              <h3>Check every file</h3>
+              <p>
+                Preview your listing and review missing images or translations.
+                Download a single PNG or a ZIP organized by store and language.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="faq" class="wrap">
+        <h2>Questions</h2>
+        <div>
+          <details>
+            <summary>Do I need an account?</summary>
+            <p>No. Open the studio and start designing in your browser.</p>
+          </details>
+          <details>
+            <summary>Where are my projects saved?</summary>
+            <p>
+              Projects stay in this browser on this device. Use the project
+              backup in Tools before clearing site data or switching browsers.
+            </p>
+          </details>
+          <details>
+            <summary>Can I design for both stores?</summary>
+            <p>
+              Yes. Choose the App Store or Google Play, then pick a device and
+              orientation. Check both layouts before exporting.
+            </p>
+          </details>
+          <details>
+            <summary>Does FrameKit publish my screenshots?</summary>
+            <p>
+              You download the images and upload them to your own store listing.
+              The store preview is a simulation.
+            </p>
+          </details>
+        </div>
+      </section>
+      <div class="wrap closing">
+        <h2>Start with <em>your app.</em></h2>
+        <a class="button" href="../studio/index.html"
+          >Open studio <span>→</span></a
+        >
+      </div>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="#top"
+        ><img
+          src="../assets/framekit.svg"
+          width="28"
+          height="28"
+          alt=""
+        />FrameKit</a
+      ><a href="../studio/index.html">Open studio ↗</a>
+    </footer>
+  </body>
+</html>

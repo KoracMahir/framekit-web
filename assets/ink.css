@@ -1,0 +1,238 @@
+body #inkPicker {
+  box-sizing: border-box;
+  width: min(404px, calc(100vw - 24px));
+  min-width: 0;
+  height: fit-content;
+  min-height: 0;
+  max-width: none;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-height: 92dvh;
+  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid #d9e0dc;
+  background: white;
+  color: #17251f;
+  box-shadow: 0 24px 90px #111d1a35;
+  overflow: auto;
+  font:
+    14px Inter,
+    sans-serif;
+  text-align: left;
+}
+#inkPicker:not([open]) {
+  display: none;
+}
+body #inkPicker::backdrop {
+  background: #101c194d;
+  backdrop-filter: blur(5px);
+}
+body #inkPicker form {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+}
+#inkPicker :is(.inkHead, .inkActions, .inkFields, .inkLast, .inkModes) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+#inkTitle {
+  font:
+    700 22px DM,
+    Inter,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+body #inkPicker button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 0;
+  border-radius: 11px;
+  min-width: 0;
+  min-height: 36px;
+  width: auto;
+  height: auto;
+  padding: 8px 12px;
+  margin: 0;
+  color: #344a42;
+  background: #f0f3ef;
+  font: 700 13px Inter;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: normal;
+}
+body #inkPicker button:hover {
+  background: #e1ebe5;
+}
+body #inkPicker :focus-visible {
+  outline: 3px solid #308165;
+  outline-offset: 2px;
+}
+body #inkPicker #inkCancel {
+  font: 22px Inter;
+  line-height: 1;
+}
+#inkPicker .inkSample {
+  min-height: 90px;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  max-height: 148px;
+  border: 1px solid #18282012;
+  border-radius: 14px;
+  padding: 14px;
+  text-align: center;
+}
+.inkSample span {
+  font:
+    700 27px/1.2 DM,
+    Inter;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  padding: 0 0.08em;
+}
+.inkSample [data-mode="block"] {
+  background: linear-gradient(
+    transparent 9%,
+    var(--chosen) 9% 91%,
+    transparent 91%
+  );
+}
+.inkSample [data-mode="stroke"] {
+  background: linear-gradient(
+    178deg,
+    transparent 10%,
+    var(--chosen) 10% 92%,
+    transparent 92%
+  );
+}
+.inkSample [data-mode="line"] {
+  text-decoration: underline 0.12em var(--chosen);
+  text-underline-offset: 0.1em;
+}
+#inkPicker .inkModes {
+  gap: 3px;
+  background: #f0f3ef;
+  border-radius: 12px;
+  padding: 4px;
+}
+body #inkPicker .inkModes button {
+  flex: 1;
+  padding: 6px 2px;
+  font-size: 12px;
+}
+body #inkPicker .inkModes [aria-pressed="true"] {
+  background: white;
+  color: #10533d;
+  box-shadow: 0 2px 5px #1a33221a;
+}
+#inkPicker .inkGrid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 7px;
+}
+body #inkPicker button[data-swatch] {
+  width: 100%;
+  border: 1px solid #141a1814;
+  background: var(--chip);
+  aspect-ratio: 1;
+  padding: 0;
+  min-height: 0;
+  position: relative;
+  transition: transform 0.15s;
+}
+body #inkPicker button[data-swatch]:hover {
+  transform: scale(1.08);
+}
+#inkPicker [data-swatch][aria-pressed="true"]:after {
+  content: "✓";
+  color: var(--check);
+  font: 700 16px Inter;
+}
+#inkPicker .inkLast:empty {
+  display: none;
+}
+#inkPicker .inkLast {
+  justify-content: flex-start;
+}
+body #inkPicker .inkLast button {
+  width: 28px;
+}
+body #inkPicker .inkFields input {
+  height: 42px;
+  margin: 0;
+  min-width: 0;
+  border: 1px solid #d2dcd5;
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: white;
+  color: #17261f;
+  font: 15px monospace;
+  flex: 1;
+}
+body #inkPicker .inkFields #inkCustom {
+  flex: 0 0 46px;
+  padding: 3px;
+  cursor: pointer;
+}
+#inkPicker small {
+  font: 12px/1.4 Inter;
+  color: #53665c;
+  margin: 0;
+}
+body #inkPicker .inkFields [aria-invalid="true"] {
+  border-color: #b33e26;
+}
+body #inkPicker .inkActions button {
+  flex: 1;
+  min-height: 44px;
+}
+body #inkPicker #inkApply {
+  background: #15392c;
+  color: white;
+}
+body #inkPicker #inkApply:hover {
+  background: #20634a;
+}
+body #inkPicker button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (max-width: 375px) {
+  body #inkPicker {
+    padding: 14px;
+  }
+  #inkPicker .inkGrid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+@media (max-height: 600px) {
+  body #inkPicker form {
+    gap: 8px;
+  }
+  #inkPicker .inkSample {
+    min-height: 52px;
+    max-height: 68px;
+  }
+}
+#inkPicker #inkHint[data-warning="yes"] {
+  color: #984125;
+  font-weight: 700;
+}
+#inkPicker .inkLast small {
+  min-width: 48px;
+}
+@media (max-width: 355px) {
+  body #inkPicker .inkLast button {
+    width: 25px;
+  }
+  #inkPicker .inkLast {
+    gap: 5px;
+  }
+}

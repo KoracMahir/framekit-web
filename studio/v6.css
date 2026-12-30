@@ -1,0 +1,52 @@
+nav .modelPick select[hidden]{display:none!important}
+nav .modelPick .deviceTrigger{display:flex;align-items:center;gap:7px;background:white;border:1px solid #dce2df;padding:7px 10px 7px 31px;min-height:34px;font:600 12px Inter;border-radius:8px;white-space:nowrap}
+.frameChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;padding:10px}
+.frameChoices button.pickTile{display:flex;flex-direction:column;width:100%;gap:8px;min-height:210px;background:linear-gradient(#f8faf9,#edf1ef);font-size:12px}
+.frameChoices small{color:#557268}
+.frameArt{display:block;position:relative;height:141px;border:3px solid #16191b;box-shadow:0 0 0 1px #9da1a3,0 8px 12px #10192723;overflow:hidden;border-radius:13px;margin:4px auto 6px;background:white}
+.frameArt .pickCanvas{height:100%!important;width:100%!important;max-height:none!important;max-width:none!important;object-fit:cover;border-radius:0}
+.frameArt:after{content:'';position:absolute;top:3px;left:50%;translate:-50%;background:#111;width:30%;height:5px;border-radius:5px}
+.frameArt.model1{box-shadow:0 0 0 2px #b2a292,0 8px 12px #10192723;height:136px}
+.frameArt.model2:after{top:0;width:44%;border-radius:0 0 6px 6px}
+.frameArt:is(.model3,.model6){border-width:5px;border-radius:7px}
+.frameArt:is(.model3,.model6):after{display:none}
+.frameArt:is(.model4,.model5):after{width:5px}
+.frameArt.model5{border-radius:4px}
+body .fontMenu{width:min(560px,calc(100vw - 16px));display:flex;flex-direction:column;max-height:min(88dvh,570px);padding:14px}
+.fontMenu details summary{cursor:pointer;color:#52645b;padding:6px}
+.faceGroups{display:flex;gap:4px;overflow:auto;padding:3px 1px;flex-shrink:0}
+.faceGroups button.pickTile{padding:6px 9px;min-height:32px;border-radius:16px;font-size:11px}
+.faceGroups button.pickTile[aria-pressed=true]:after{display:none}
+.fontMenu #fontRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px 2px;max-height:340px;min-height:72px}
+.fontMenu #fontRows>div{border:1px solid #e2e7e5;border-radius:11px;min-width:0;position:relative}
+.fontMenu #fontRows button[data-face]{display:flex;align-items:start;flex-direction:column;justify-content:center;gap:8px;min-height:84px;padding:10px;width:100%;height:100%;border-radius:10px}
+.fontMenu #fontRows button[data-face]:hover{background:#f0f6f2}
+.fontMenu #fontRows button[aria-selected=true]{background:#e5f4ec}
+.fontMenu #fontRows button+button{position:absolute;top:0;right:0;font-size:17px;padding:5px 10px}
+.fontMenu #fontRows small{font:600 11px Inter;color:#517164;width:85%}
+.fontMenu #fontRows span{font-size:22px;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;line-height:1.18}
+.fontMenu #fontFoot{flex-wrap:wrap;min-height:0}
+.fontMenu .fkRow:last-child{margin:0}
+.fontMenu #acceptFont{padding-inline:26px}
+dialog.storeDialog .store-preview{height:min(69dvh,790px)}
+.store-preview[data-platform=play] .store-marketHead{flex-wrap:wrap}
+.store-preview[data-platform=play] .store-get{width:100%;padding:10px;height:auto;margin:0}
+.store-preview[data-platform=play] .store-titleBlock{flex:1}
+.store-preview .store-shots{align-items:center}
+@media(min-width:860px){
+ dialog.storeDialog[open]{width:min(94vw,854px);display:grid;grid-template-columns:minmax(0,1fr) 406px;grid-template-rows:auto auto auto auto auto 1fr;gap:9px 20px;padding:17px;align-items:start}
+ dialog.storeDialog.tabletView[open]{width:min(95vw,1060px);grid-template-columns:minmax(0,1fr) 56%}
+ dialog.storeDialog>.head{grid-column:1/-1}
+ dialog.storeDialog>.store-preview{grid-column:2;grid-row:2/8;margin:0;height:min(78dvh,810px);position:sticky;top:0}
+ dialog.storeDialog>.fkSwitch{display:grid;grid-template-columns:1fr 1fr;min-width:0}
+ dialog.storeDialog>.fkSwitch>.pickRow{grid-column:1/-1;min-width:0}
+ dialog.storeDialog>.fkSwitch>.pickRow:nth-last-of-type(-n+2){grid-column:auto}
+}
+@media(max-width:590px){
+ .fontMenu #fontRows{grid-template-columns:1fr}
+ nav .modelPick .deviceTrigger span{max-width:90px;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:540px){
+ dialog.storeDialog .store-preview:not([data-mode=search]) .store-shots .store-shot{width:61%!important;flex:0 0 61%!important}
+ dialog.storeDialog .store-preview[data-platform=play]:not([data-mode=search]) .store-shots .store-shot{width:36%!important;flex-basis:36%!important}
+}

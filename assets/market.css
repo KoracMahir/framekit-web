@@ -1,0 +1,21 @@
+.mediaTray{margin:6px auto;width:100%;font:12px Inter,sans-serif;text-align:left;color:#173c32}
+.mediaTray summary{cursor:pointer;text-align:center;background:#e0f1e9;border-radius:10px;padding:10px;font-weight:650;list-style:none}
+.mediaGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:7px 0}
+.mediaSlot{position:relative}
+.mediaSlot label{display:grid;gap:4px;text-align:center;border:1px solid #d7e0db;border-radius:10px;padding:5px;height:100%;background:white;cursor:pointer}
+.mediaSlot label:focus-within,.mediaSlot label:hover{outline:2px solid #147051}
+.mediaSlot input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.mediaThumb{height:42px;border-radius:6px;background:#f1f4f2;display:grid;place-items:center;font-size:25px}
+.mediaThumb>*{height:42px;max-width:100%;object-fit:contain}
+.mediaSlot small,.mediaNote{font-size:10px;line-height:1.45;color:#52645b}
+.mediaSlot .warn{color:#a83911}
+.mediaSlot button.pickTile{position:absolute;right:1px;top:1px;padding:0;width:26px;min-height:26px;border-radius:50%;background:#152f28;color:white}
+.mediaSlot button[hidden],.marketArt[hidden],.marketLead[hidden]{display:none!important}
+.marketArt{width:100%;object-fit:cover;display:block;margin-bottom:10px}
+.marketLead{scroll-snap-align:start;flex:none;width:41%;position:relative;border-radius:11px;background:#101313;overflow:hidden;aspect-ratio:886/1920;align-self:center}
+.marketLead.wide{width:94%;aspect-ratio:16/9}
+.marketLead>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.store-icon img,.inside .icon img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+[data-mode=search] .marketLead:not(.wide){width:31%}
+[data-mode=search] .marketLead:not([hidden])~.store-shot:nth-child(n+4){display:none}
+.store-preview[data-mode=search] .marketLead[hidden]~.store-shot:nth-child(4){display:block}

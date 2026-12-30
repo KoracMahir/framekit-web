@@ -1,0 +1,36 @@
+<!doctype html><html lang="bs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FrameKit · Stanja komponenti</title><link rel="stylesheet" href="../assets/guide.css"><link rel="stylesheet" href="../assets/tokens.css"><style>
+#lab{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px}#lab article{padding:20px;border-radius:16px;background:white;border:1px solid #ddd}#lab article h2{margin:0 0 12px;font-size:21px}.specimen{display:grid;place-items:center;min-height:155px;background:var(--fk-canvas);border-radius:10px;padding:14px;margin-top:18px}.control{max-width:100%;background:white;border:1px solid var(--fk-border);border-radius:10px;box-shadow:var(--fk-shadow);padding:12px;overflow-wrap:anywhere}.control button{min-height:42px;background:#156551;color:white;margin:5px;padding:8px;border:0;border-radius:7px}.control input{max-width:90%}.control small{display:block}.hover,.control:hover{border-color:var(--fk-green)}.focus{outline:3px solid var(--fk-focus)}.selected,.pressed{background:var(--fk-mint);border-color:var(--fk-green)}.pressed{transform:scale(.97)}.disabled{opacity:.5}.error{border-color:var(--fk-danger);color:var(--fk-danger)}.mixed{border-style:dashed}.posterDemo{background:#ff5846;color:#171c1b;border-radius:6px;padding:12px;width:95px;aspect-ratio:1/1.6;font-weight:bold}.railLink{font-weight:700}</style>
+<header><a class="brand" href="../hub.html"><img src="../assets/framekit.svg" alt="">FrameKit</a><a href="index.html">Design system</a><a href="../wireframes/index.html">Wireframes</a></header><main><div class="kicker">UI / Stanja</div><h1>Komponente u radu</h1><p>Izaberi stanje, zatim isprobaj primarnu radnju. Ovo su izolovani primjeri. Podaci projekta se ne mijenjaju.</p><div id="lab"></div></main><script>
+const examples=[
+['Potvrdno polje','<label><input type="checkbox"> Svi ekrani</label>','Primijeni','Imenuj opseg. Ne mijenjaj druge jezike bez oznake.'],
+['Izbor platforme','<label><input type="radio" name="os" checked> iOS</label><label><input type="radio" name="os"> Play</label>','Otvori','Prikaži aktivnu platformu. Ne sakrivaj ime na dodiru.'],
+['Segmenti','<button>Jedan</button><button>Svi</button>','Potvrdi','Za kratke uzajamno isključive opcije. Ne koristi za nepovezane radnje.'],
+['Paleta','<input type="color" value="#156551" aria-label="Glavna boja"> #156551','Sačuvaj','Prikaži vrijednost i uzorak. Ne oslanjaj se samo na nijansu.'],
+['Tabovi','<button>Stilovi</button><button>Scene</button>','Sačuvano','Zadrži smjer i redoslijed. Ne briši pretragu pri povratku.'],
+['Meni','<details><summary>Akcije</summary>Pomjeri na početak</details>','Otvori','Akcije moraju ostati dostupne tastaturom i na dodir.'],
+['Traka napretka','<progress value="2" max="4"></progress> 2 od 4','Prekini','Ponudi otkazivanje. Ne najavljuj završetak prije preuzimanja.'],
+['Pretraga','<input type="search" aria-label="Nađi stil" value="Travel">','Obriši','Nema rezultata i nema projekta su različita stanja.'],
+['Inline tekst','<textarea aria-label="Naslov">Skeniraj cijenu</textarea>','Gotovo','Očuvaj prijelome. Escape odbacuje trenutni unos.'],
+['Navigacija','<a href="../studio/index.html">Studio ↗</a>','Projekti','Objasni odredište i označi trenutni prikaz.'],
+['Ikona','<span aria-hidden="true">★</span>','Omiljeno','Sve ikone trebaju ime. Ne oslanjaj se na hover.'],
+['Tooltip','<span title="Preuzmi sliku">PNG · 1320 × 2868</span>','Info','Ne skrivaj ključnu uputu isključivo u tooltipu.'],
+['Dijalog','Potvrdi promjenu 4 kartice','Primijeni','Koristi za odluke koje mogu zamijeniti rad. Izbjegni za promjenu boje.'],
+['Mobilni panel','▔  Uređaj · iPad 13″','Gotovo','Prikaži iznad sigurne zone. Ne prekrivaj aktivno polje.'],
+['Toolbar','Aa　 Inter　 72 px　 ≡','Poravnaj','Zadrži selekciju. Ne otvaraj drugi dijalog za font.'],
+['Kartica','<div class="posterDemo">Scan prices in your currency</div>','Uredi','Prikaži redni broj i izvor. Ne razvlači sliku.'],
+['Upload','02 · howmch.png · 828 × 1792','Zamijeni','Prikaži redoslijed prije zamjene. Ne briši ispravan unos nakon greške.'],
+['Prijevod','BS · Naslijeđeno iz en-US','Prevedi','Označi porijeklo tekstom. Ne koristi samo boju.'],
+['Export','Summer B · 02 · Nedostaje slika','Ispravi','Vrati korisnika na karticu. Ne gubi filtere.'],
+['Obavijest','Ekran 03 uklonjen','Poništi','Ponudi povratak. Ne skrivaj kritične greške u kratkoj poruci.'],
+['Trajna greška','Spremanje nije uspjelo','Pokušaj ponovo','Ostaje do oporavka. Ponudi rezervnu kopiju.'],
+['Unos','<input aria-label="Naziv projekta" placeholder="Howmch">','Spremi','Zadrži neispravan unos. Grešku veži uz polje.'],
+['Odabir','<select aria-label="Jezik"><option>bs-BA</option><option>en-US</option></select>','Potvrdi','Prikaži kod jezika. Ne oslanjaj se samo na zastavu.'],
+['Raspon','<input type="range" aria-label="Veličina">','Vrati','Ponudi reset i broj. Ne zahtijevaj precizno povlačenje.']]
+for(const [name,html,cta,rule] of examples){
+ let el=document.createElement('article');document.getElementById('lab').append(el)
+ el.innerHTML='<h2>'+name+'</h2><label>Stanje <select>'+['default','hover','focus','pressed','selected','disabled','mixed','loading','error','readonly','long'].map(k=>'<option>'+k+'</option>').join('')+'</select></label><div class="specimen"><div class="control">'+html+'<button>'+cta+'</button><small aria-live="polite"></small></div></div><p>'+rule+'</p><small>Dodir ili Tab pa Enter za dugme. Escape vraća početno stanje.</small>'
+ let picker=el.querySelector('select'),c=el.querySelector('.control'),b=c.querySelector('button:last-of-type'),msg=c.querySelector('small')
+ picker.onchange=()=>{let v=picker.value;c.className='control '+v;c.querySelectorAll('button,input,select').forEach(x=>x.disabled=['disabled','readonly','loading'].includes(v));b.setAttribute('aria-pressed',String(['pressed','selected'].includes(v)));msg.textContent=({long:'Internacionalna kampanja za Bosnu i Hercegovinu · Zimsko izdanje 2026',error:'Greška · provjeri podatke',loading:'U toku…',selected:'✓ Odabrano',mixed:'Više vrijednosti',readonly:'Samo pregled'})[v]||''}
+ c.querySelectorAll('button').forEach(x=>x.onclick=()=>{picker.value='pressed';picker.onchange()});b.onclick=()=>{picker.value='selected';picker.onchange()};el.onkeydown=e=>{if(e.key==='Escape'){picker.selectedIndex=0;picker.onchange();picker.focus()}}
+}
+</script></html>

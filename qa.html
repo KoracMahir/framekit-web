@@ -1,0 +1,33 @@
+<!doctype html><html lang="bs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FrameKit · Provjera prikaza</title><link rel="stylesheet" href="assets/guide.css"><style>
+iframe{border:0;background:white;transform-origin:top left}#testArea{overflow:hidden;background:#f0f3ef;border-radius:12px}progress{width:100%;accent-color:#156551}#results{max-height:255px;overflow:auto;padding:12px;line-height:1.8}#results div{border-bottom:1px solid #ddd}#results b{color:#993929}button{cursor:pointer}
+</style><header><a class="brand" href="hub.html"><img src="assets/framekit.svg" alt="">FrameKit</a><a href="STATUS.md">92 stavke</a></header><main><div class="kicker">Lokalni test · Probni podaci</div><h1>Provjera prikaza</h1><p>Otvori preko lokalnog servera. Provjera prolazi kroz 34 ulaza na tri širine i testira Studio na privremenim podacima. PNG i ZIP nastaju u memoriji. Za procjenu kvaliteta slike i dodira koristi ručne provjere iz audita.</p><button id="run" class="btn">Pokreni 102 pregleda</button> <button id="quick" class="btn">Samo Studio test</button><p id="status" aria-live="polite"></p><progress value="0" max="103"></progress><div id="results"></div><div id="testArea"></div></main><script>
+const area=document.getElementById('testArea'),label=document.getElementById('status'),results=document.getElementById('results'),bar=document.querySelector('progress')
+const delay=t=>new Promise(resolve=>setTimeout(resolve,t))
+let errors=0
+async function load(route,w,h){
+ let f=document.createElement('iframe');f.width=w;f.height=h;f.title=route;let scale=Math.min(1,area.clientWidth/w);area.style.height=h*scale+'px';f.style.transform='scale('+scale+')'
+ await new Promise((ok,no)=>{let timer=setTimeout(()=>no(Error('Timeout')),15000);f.onload=()=>{clearTimeout(timer);ok()};f.src=route+'.html?sample=1&qa=1';area.replaceChildren(f)})
+ let doc=f.contentDocument;await doc.fonts.ready;await delay(380)
+ if(doc.documentElement.scrollWidth>w+2)throw Error('Preljev '+doc.documentElement.scrollWidth+' px')
+ if(route.startsWith('studio/')&&(!doc.querySelector('#fkDesk')||!doc.querySelector('.shot canvas')))throw Error('Editor nije spreman')
+ if(route==='landing/login'){if(!doc.querySelector('#fkDesk'))throw Error('Prijavljena sesija nije otvorila Studio')}else if(route.startsWith('landing/')&&!doc.querySelector('#carry'))throw Error('Demo nije spreman')
+ if(doc.body.dataset.error)throw Error(doc.body.dataset.error)
+ return f.contentWindow
+}
+async function check(name,fn){
+ label.textContent=name;let line=document.createElement('div')
+ try{await fn();line.textContent='✓ '+name}catch(e){errors++;line=document.createElement('b');line.textContent='× '+name+' · '+e.message}
+ results.prepend(line,document.createElement('br'));bar.value++
+}
+async function runTests(quick){
+ if(location.protocol==='file:'){label.textContent='Pokreni python3 start.py --local pa otvori QA preko servera.';return}
+ document.querySelectorAll('button').forEach(b=>b.disabled=true);errors=0;bar.max=quick?1:103;bar.value=0;results.replaceChildren()
+ try{
+ if(!quick){let map=await (await fetch('assets/pages.json')).json()
+ for(let [w,h] of [[390,844],[820,1180],[1440,960]])for(let [dir,items] of Object.entries(map))for(let id of Object.keys(items))await check(dir+'/'+id+' · '+w,()=>load(dir+'/'+id,w,h))}
+ await check('Studio · Koncepti, prijevod, PNG i ZIP',async()=>{let win=await load('studio/index',1440,960);await win.frameKitTest()})
+ label.textContent='Završeno · '+bar.value+' provjera · '+errors+' grešaka'
+ }catch(e){label.textContent=e.message}finally{document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}
+document.getElementById('run').onclick=()=>runTests(false);document.getElementById('quick').onclick=()=>runTests(true)
+</script></html>

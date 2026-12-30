@@ -1,0 +1,6 @@
+{
+  "name": "@framekit/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Phase 1 reuses v19 assets/tokens.css; shared React controls land in phase 2."
+}

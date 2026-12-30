@@ -1,0 +1,66 @@
+/* A compact context row keeps the poster as the working surface. */
+#fkDesk,.fkRow,#libPrefs,.fkHist,.fkSwitch{display:flex;gap:8px;align-items:center}
+#fkDesk{flex:none;min-width:0;background:#fff;border-bottom:1px solid var(--fk-border);height:39px;padding:0 14px;gap:4px}
+#fkDesk button,#libPrefs button,.fkBtn{min-width:0;justify-content:center;border:1px solid #dfe4df;border-radius:9px;font:600 12px Inter,sans-serif;line-height:1.4;padding:9px 12px;background:white;color:#243c34}
+#fkDesk button,#libPrefs button{padding:5px 9px;font-size:11px;white-space:nowrap}
+#fkDesk .contextBtn{display:block;max-width:42%;overflow:hidden;text-overflow:ellipsis;background:#e6f3ed;color:#154f40;border:0}
+#fkDesk #fkSave{border:none;margin-right:auto;font-weight:400;color:#585f5c}
+#fkDesk #fkSave.warn,.fkBtn.missing,#badInput{color:#9a2c28;background:#fff0eb}
+#fkDesk .fkExit,.fkHist{display:none}body.focusMode #fkDesk .fkExit{display:flex}
+.fkBtn.primary,.fkBtn:hover:not(:disabled),#fkDesk button:hover:not(:disabled),#libPrefs button:hover{background:#155b48;color:white;border-color:#155b48}
+.fkBtn:disabled{opacity:.44}
+#libPrefs{padding:2px 0 6px;flex-wrap:wrap}#libPrefs button{flex:1}
+aside:not([data-mode=library]) #libPrefs{display:none}
+#noKits{padding:18px}#noKits button{margin:10px auto}
+.fkRow{flex-wrap:wrap;margin:12px 0;min-width:0}.fkRow>span{flex:1;overflow-wrap:anywhere}.fkRow>input,.fkRow>select,.fkSwitch label,.fkRow label{min-width:0;flex:1 1 108px}
+.fkRow>label input,.fkSwitch select{width:100%}
+dialog .fkTick,.artExtra .fkTick{display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;text-transform:capitalize}
+.fkTick input[type=checkbox],.fxTargets input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#156551}
+.fkNote,#badInput,.fkBtn small,.fkRow small,dialog label small,.artExtra small{display:block;font:400 12px/1.55 Inter,sans-serif;overflow-wrap:anywhere;color:#53645e}
+.fkNote{margin:10px 0 14px}.fkBtn:hover small{color:inherit}
+#badInput{padding:6px 10px;color:#922f24}input[aria-invalid=true]{outline:2px solid #b14030}
+dialog.fxLarge{width:min(760px,95vw)}dialog .head{margin-bottom:16px}
+dialog .fkFilm{display:flex;align-items:center;gap:10px;overflow-x:auto;background:#f1f4f0;padding:12px;border-radius:14px;margin:12px 0}
+.fkFilm canvas{flex:none;width:auto;max-height:220px;max-width:45%;height:auto;border-radius:7px}
+.fkSwitch{align-items:end;flex-wrap:wrap;gap:6px}.fkSwitch label{font-size:11px;flex-basis:78px;margin:0}.fkSwitch select{padding:6px;font-size:12px}
+dialog.tabletView{width:min(800px,95vw)}dialog.storeDialog .store-preview{max-width:none;width:100%;height:min(62dvh,700px);margin-top:10px}
+.store-icon{overflow:hidden}.store-get:disabled{opacity:.75;cursor:default}
+#preflight{margin:15px 0}.fkTree,.fontList,.fxScroll,.commandList,#projectGrid{max-height:34dvh;overflow:auto;overscroll-behavior:contain}
+#projectGrid{max-height:43dvh}.fkTree strong{display:block;margin-top:10px;overflow-wrap:anywhere;font-size:12px}
+.fkTree button,.fontList button,.commandList button{display:flex;width:100%;text-align:left;justify-content:space-between;margin:4px 0;gap:12px;border:0}
+.fkTree button small{max-width:56%;text-align:right}.fkBtn.check{background:#fff3de;color:#764411}.fkBtn.ready{background:#edf7ee;color:#164c39}
+dialog details{border:1px solid #dce3de;padding:10px 12px;border-radius:10px;margin:10px 0}
+dialog summary{cursor:pointer;font-weight:600;font-size:13px}
+dialog progress{width:100%;accent-color:#156551;display:block;margin-bottom:14px}
+.fxCols,.fxTargets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.fxCols>div{display:flex;flex-direction:column;gap:8px;font-size:12px}.fxCols canvas,.fxTargets canvas{width:100%;border-radius:8px;display:block;height:auto}
+.fxTargets{grid-template-columns:repeat(auto-fill,minmax(85px,1fr))}.fxTargets button{display:block;padding:6px}
+.fxTargets label:has(:checked) canvas{outline:3px solid #156551;outline-offset:2px}
+.fxFine{display:grid;grid-template-columns:38% 1fr;gap:18px}
+.fxFine>*{min-width:0}.fxCanvas{align-self:start;position:sticky;top:0;overflow:hidden;background:#eef1ed;border-radius:12px;display:grid;place-items:center}
+.fxCanvas canvas{width:100%;height:auto;max-height:64dvh;object-fit:contain}
+.guides:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 49.9%,#ec6839 50%,transparent 50.4%),linear-gradient(90deg,transparent 49.8%,#ec6839 50%,transparent 50.6%);border:1px dashed #f35b25}
+.fxFine input{accent-color:#156551}.fxFine label{display:block;margin:8px 0}.fxFine input[type=range]{width:100%}
+.fxScroll{max-height:55dvh}.fxScroll table{width:100%;text-align:left;border-spacing:6px}.fxScroll th{font-size:12px;white-space:nowrap}
+.fxScroll .fkBtn{width:100%;white-space:nowrap}
+dialog.actual .overviewGrid{display:block;overflow:auto;max-height:58dvh}dialog.actual .overviewGrid button,dialog.actual .overviewGrid canvas{width:auto!important;height:auto!important;max-width:none!important;max-height:none!important}
+.fkDrop{position:absolute;inset:34% 6% auto;max-width:88%;z-index:3;white-space:normal;display:grid;justify-items:center;gap:6px;background:#ffffffef;border:1px dashed #486e5d;padding:14px 6px;font-size:12px;border-radius:14px;box-shadow:0 8px 28px #1111}
+.fkDrop small{font-size:10px;font-weight:400;line-height:1.5}.meta{touch-action:none}.artExtra{padding:10px 4px}.artExtra .fkBtn{font-size:11px;padding:7px}
+#panel .fkBtn{padding:6px 9px;background:#e6f3ed;color:#135140}#panel{max-width:calc(100% - 20px);overflow-x:auto}
+#panel>*{flex-shrink:0}output .fkBtn{display:inline-flex;margin-left:14px;padding:5px 10px}
+[hidden]{display:none!important}
+@media(max-width:1110px){#fkDesk .fkHist{display:flex;gap:3px}#fkDesk .fkHist button{font-size:17px;padding:2px 9px}}
+@media(max-width:800px){#fkDesk .deskWide{display:none}#fkDesk{padding:0 6px;height:45px}#fkDesk button{min-height:36px;padding:5px}#fkDesk .contextBtn{flex:1;max-width:none}#fkDesk .fkHist button{width:38px}#fkDesk #fkSave{font-size:10px;max-width:27%;white-space:normal}footer{bottom:max(12px,env(safe-area-inset-bottom));overflow-x:auto;max-width:96vw}footer>*{flex-shrink:0}dialog button.fkBtn{min-height:44px}.fxCols{grid-template-columns:repeat(2,minmax(0,1fr))}.fxFine{display:block}.fxCanvas{z-index:1}.fxCanvas canvas{height:24dvh}.fkRow{gap:6px}.fkSwitch label{flex:1 1 38%}#fkDesk .fkExit{font-size:10px}.fkFilm canvas{max-height:160px}}
+@media(max-height:650px){#strip{align-items:flex-start;padding-top:62px}#panel{max-height:54px}}
+@media(pointer:coarse){.meta button{min-width:34px;min-height:34px}#panel button,footer button{min-height:44px}}
+
+.scopeHint{font-size:10px;color:#435b51;background:#edf5f1;border-radius:6px;padding:6px}
+#fkDesk .contextBtn:focus-visible,#fkDesk button:focus-visible,dialog :focus-visible{outline:3px solid var(--fk-focus);outline-offset:1px}
+#panel:not([hidden]){max-width:calc(100% - 22px)}
+#fkDesk{overflow-x:auto;scrollbar-width:thin}#fkDesk button:not(.contextBtn){flex-shrink:0}
+@media(max-width:540px){#fkDesk .contextBtn{min-width:112px;white-space:normal;line-height:13px}#fkDesk #fkSave{flex-shrink:1}#fkDesk button{font-size:10px}#fkDesk .fkHist button{width:32px}#fkDesk .fkHist{gap:1px}#fkDesk .fkExit{min-width:58px}}
+.miniArt{display:none}
+@media(max-width:980px){.miniArt{position:sticky;top:0;background:#f3f5f2;border-radius:12px;display:flex;gap:10px;align-items:center;justify-content:space-around;padding:6px;z-index:3}.miniArt canvas{max-height:17dvh;max-width:60%;object-fit:contain}}
+#cropMap{text-align:center;margin:12px 0}
+.fkBtn{overflow-wrap:anywhere}.fkTree .fkBtn{white-space:normal}dialog .fkRow input:not([type=checkbox]){max-width:100%}
+.shot.edgeSnap .poster{outline:2px dashed #156551;outline-offset:4px}#fineTitle{width:100%;min-height:66px}

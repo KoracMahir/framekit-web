@@ -1,0 +1,96 @@
+body{--v:#6643ef;--soft:#f1edff}
+#strip{padding:65px 24px 88px;scroll-padding:65px 28px 82px;background:transparent}
+#space{background:radial-gradient(#dddfe9 .87px,transparent 1px) 0 0/17px 17px,#f7f8fb}
+.meta{cursor:grab;height:41px}
+.meta .cut{transition:.15s}
+.shot canvas{outline:none;box-shadow:0 2px 5px #1615350a,0 7px 17px #1814390b}
+.selected canvas{outline:2px solid var(--v);outline-offset:3px}
+.poster{isolation:isolate}
+#space #panel{
+ position:absolute;z-index:4;bottom:auto;transform:none;background:#fff;color:#242432;
+ border:1px solid #e4e4eb;box-shadow:0 4px 14px #211f4e0c,0 1px 3px #211f4e0e;
+ border-radius:13px;width:max-content;max-width:calc(100% - 20px);max-height:none;height:49px;
+ display:flex;flex-flow:row nowrap;align-items:center;gap:4px;padding:6px;overflow:auto;scrollbar-width:none;
+}
+#panel::-webkit-scrollbar,footer::-webkit-scrollbar{display:none}
+#panel>*{flex-shrink:0}
+#panel .line{height:20px;background:#e6e6eb;margin:0 3px}
+#panel>svg{width:16px;height:16px;color:#676a7c;margin:0 5px}
+#panel button,#panel select,#panel input,#panel span{width:auto;min-height:0;font:13px Inter;letter-spacing:-.1px;height:33px;margin:0}
+#panel button{gap:6px;color:#353742;padding:6px 9px;justify-content:center}
+#panel button.icon{width:31px;flex-shrink:0;padding:6px}
+#panel .item{width:auto;flex-shrink:0;overflow:visible}
+#panel .danger{color:#c93c4e}
+#panel button svg{width:17px;height:17px}
+#panel button:hover,#panel select:hover{background-color:#f3f4fa}
+#panel button.pressed,#panel .accent{color:var(--v);background:var(--soft)}
+#panel button.done{color:white;background:#6949ed;width:32px;padding:5px;flex-shrink:0}
+#panel .done:hover{background:#502fce}
+#panel select{padding:6px 24px 6px 7px;background-position:right 5px center;border:0;border-radius:6px}
+#panel .face{width:128px;font-weight:500}
+#panel option{font-size:15px;line-height:1.45}
+#panel .shortCopy{width:165px;border:1px solid #e2e3ea}
+#panel input[type=color]{cursor:pointer;padding:0;height:26px;width:26px;border:none;margin:0 4px;background:none}
+#panel input[type=color]::-webkit-color-swatch-wrapper{padding:1px}
+#panel input[type=color]::-webkit-color-swatch{border-radius:7px;border:1px solid #0002;box-shadow:0 0 0 1px #0000000b}
+#panel .stepper{height:32px;display:flex;align-items:center;background:#f5f5f8;border-radius:7px}
+#panel .stepper input{width:32px;appearance:textfield;-moz-appearance:textfield;border:none;padding:0;text-align:center;font-size:13px;background:none;height:27px;font-variant-numeric:tabular-nums}
+#panel .stepper small{font-size:11px;margin-left:-2px}
+#panel input::-webkit-inner-spin-button,#panel input::-webkit-outer-spin-button{appearance:none;margin:0}
+#panel .stepper .icon{width:24px;padding:2px;color:#58586a}
+#panel .stepper .icon svg{width:14px;height:14px}
+#panel .stepper .icon:hover{background:#eae9f1}
+#panel .swatch{width:26px;height:26px;padding:2px}
+#panel .swatch i{height:20px}
+#panel span{display:flex;align-items:center}
+#panel .swatch.picked{border-color:var(--v)}
+#panel input:focus,#panel select:focus{outline:1.5px solid var(--v);outline-offset:0}
+.modelPick{display:flex;align-items:center;position:relative}
+.modelPick svg{position:absolute;left:9px;pointer-events:none}
+.modelPick select{padding:9px 27px 9px 33px;font-size:13px;font-weight:500;letter-spacing:-.25px}
+footer{border-radius:15px;padding:6px;bottom:19px;gap:2px;box-shadow:0 7px 22px #20184110,0 1px 4px #1916280a;scrollbar-width:none}
+footer button{flex-direction:row;padding:9px 11px;font-size:13px;letter-spacing:-.15px;gap:7px;width:auto;min-width:0}
+footer button svg{width:17px;height:17px}
+footer .line{height:23px}
+.poster .editing{
+ position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:none;
+ border:0;outline:1px solid #ffffffa6;resize:none;overflow:hidden;white-space:pre-wrap;word-break:normal;
+ border-radius:0;padding:0;margin:0;background:transparent;z-index:2;
+ color:transparent;-webkit-text-fill-color:transparent;caret-color:white;cursor:text;display:block
+}
+.editing:focus{outline-color:#fff;box-shadow:0 0 0 4px #7452edaa}
+.editing::selection{color:transparent;background:#77b4ff65}
+.editing::placeholder{color:var(--ink);-webkit-text-fill-color:var(--ink);opacity:.6}
+.handles{position:absolute;transform-origin:top left;pointer-events:none;outline:1.5px solid #8061fe;box-shadow:0 0 0 2px #ffffffcc;z-index:1}
+.handles i{position:absolute;width:10px;height:10px;pointer-events:auto;background:white;border:1.5px solid var(--v);border-radius:2px;cursor:nwse-resize;touch-action:none}
+.handles .nw{top:-5px;left:-5px}
+.handles .ne{top:-5px;right:-5px;cursor:nesw-resize}
+.handles .sw{bottom:-5px;left:-5px;cursor:nesw-resize}
+.handles .se{bottom:-5px;right:-5px}
+.handles .rotate{top:-24px;left:calc(50% - 6px);width:12px;height:12px;border-radius:100%;cursor:grab}
+.handles .rotate:after{content:'';position:absolute;top:10px;height:12px;left:4px;border-left:1.5px solid var(--v)}
+.centerline .poster:after{content:"";position:absolute;left:50%;top:0;height:100%;width:1px;background:#f141b6;pointer-events:none}
+.manipulating .poster{cursor:grabbing}
+.manipulating .hoverbox{display:none}
+.shot:has(.editing) .hoverbox{display:none}
+.poster:has(.handles) canvas{touch-action:none}
+.endcap .last{background:#ffffff90}
+@media(max-width:1150px){footer button{padding:9px 8px}.modelPick select{max-width:190px}}
+@media(max-width:870px){footer button{flex-direction:column;font-size:12px;padding:5px 6px;min-width:59px;gap:4px}}
+@media(max-width:680px){
+ #strip{padding:57px 16px 74px}
+ #space #panel{max-width:calc(100% - 12px);border-radius:10px;gap:2px;height:46px;padding:5px}
+ #panel .face{width:98px}
+ footer{bottom:10px;gap:1px}
+ footer button{min-width:51px;padding:5px 2px;font-size:11px}
+ footer button[data-act=background]{min-width:69px}
+ .handles i{width:12px;height:12px}
+}
+.copyGrip{position:absolute;pointer-events:none;z-index:3}
+.copyGrip i{position:absolute;display:block;height:12px;width:12px;border:1.6px solid var(--v);background:#fff;border-radius:3px;touch-action:none;pointer-events:auto;box-shadow:0 1px 3px #1708422b}
+.copyGrip i:first-child{border-radius:50%;left:-7px;top:calc(50% - 6px);cursor:move;width:14px;height:14px}
+.copyGrip i:first-child:after{content:"";position:absolute;inset:3px;background:var(--v);border-radius:6px}
+.copyGrip i:last-child{right:-7px;bottom:-7px;cursor:nwse-resize}
+#panel .face{font-size:14px}
+#panel .face:focus{background-color:#faf9ff}
+#space #panel:has(.shortCopy){height:49px}

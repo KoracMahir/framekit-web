@@ -1,0 +1,16 @@
+:root{
+ --fk-ink:#171c1b;
+ --fk-paper:#faf9f5;
+ --fk-orange:#f55727;
+ --fk-green:#156551;
+ --fk-mint:#e6f3ed;
+ --fk-text:#202624;
+ --fk-muted:#585f5c;
+ --fk-border:#e2e5e1;
+ --fk-canvas:#f2f4f1;
+ --fk-surface:#ffffff;
+ --fk-danger:#a12e22;
+ --fk-ease:cubic-bezier(.19,1,.26,1);
+}
+
+:root{--fk-focus:#16634b;--fk-warning:#80430f;--fk-success:#14543d;--fk-error:#a12e22;--fk-disabled:#dce2dd;--fk-overlay:#13251c66;--fk-shadow:0 5px 20px #15261c12;--fk-control:44px;--fk-compact:34px;--fk-caption:12px/1.5 Inter;--fk-body:14px/1.5 Inter;--fk-heading:700 22px/1.2 DM;--fk-panel:20;--fk-dialog:50;--fk-fast:140ms;--fk-normal:220ms;}

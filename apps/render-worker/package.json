@@ -1,0 +1,6 @@
+{
+  "name": "@framekit/render-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Isolated Chromium export worker — scaffold only in Phase 1 (docs/03-arhitektura.md)."
+}

@@ -1,0 +1,22 @@
+.pickHidden,[hidden].pickRow{display:none!important}
+.pickRow{display:flex;align-items:center;gap:8px;overflow:auto;max-width:100%;min-width:0;box-sizing:border-box;padding:5px 3px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.pickRow>*{flex-shrink:0;scroll-snap-align:start}
+body button.pickTile,.pickTile{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:5px;position:relative;flex-wrap:wrap;flex:none;padding:6px;min-width:44px;min-height:44px;max-width:100%;width:auto;height:auto;font:600 12px/1.3 Inter,sans-serif;color:#183d36;border:1px solid #cbd7d1;border-radius:12px;background:#fff;cursor:pointer;white-space:normal;text-align:center}
+body button.pickTile:not(:disabled):hover{background:#edf6ef;border-color:#317263}
+body button.pickTile[aria-pressed=true],body button.pickTile.chosen{background:#e3f5e8;box-shadow:0 0 0 2px #17604d inset}
+.pickTile[aria-pressed=true]::after{content:'✓';position:absolute;right:1px;top:1px;z-index:4;color:white;font:700 11px/16px Inter,sans-serif;background:#125745;border-radius:50%;width:16px}
+.pickTile:focus-visible,.pickRow :focus-visible{outline:3px solid #df5728!important;outline-offset:1px}
+.pickTile:disabled{opacity:.43;cursor:default}
+.pickTile>.pickCaption,.pickCaption{display:block;max-width:136px;flex:1 0 100%;color:inherit;font:600 11px/1.3 Inter,sans-serif;overflow-wrap:anywhere;white-space:normal}
+.pickRow .pickTile:has(.pickCaption){width:104px}
+.pickCanvas,button canvas.pickCanvas{display:inline-block!important;object-fit:contain;max-width:100%;height:76px!important;width:auto!important;max-height:100%;border-radius:5px}
+.pickDialog[open]{display:block;position:fixed;margin:auto;inset:0;width:min(580px,94vw);height:auto;max-height:90dvh;overflow:auto;padding:16px;background:white;color:#142b26;box-shadow:0 16px 80px #0e302333;border:1px solid #c1d1cd;border-radius:20px;box-sizing:border-box;z-index:9999;font:500 14px/1.5 Inter,sans-serif}
+.pickDialog::backdrop{background:#101c2080}
+.pickTop{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.pickSplit{display:grid;position:relative;max-width:100%;justify-items:center;overflow:hidden;background:#eff3f1;border-radius:12px}
+.pickSplit>*{grid-area:1/1}
+.pickSplit::after{content:'';position:absolute;left:var(--split);height:100%;width:2px;background:white;box-shadow:0 0 2px #333}
+.pickSplit+input[type=range]{width:100%;accent-color:#145945}
+.pickSplit canvas.pickCanvas{height:min(48vh,420px)!important}
+.pickTile img{object-fit:contain}
+.pickChip{font:600 11px/1.4 Inter,sans-serif;color:#185748;background:#e2f4ec;border-radius:8px;padding:4px 8px;display:inline-block}

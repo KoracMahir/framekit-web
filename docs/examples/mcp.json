@@ -1,0 +1,181 @@
+[
+  {
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/call",
+      "params": {
+        "name": "list_projects",
+        "arguments": {}
+      }
+    },
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "structuredContent": {
+          "projects": [
+            {
+              "projectId": "pj_riva",
+              "name": "Riva",
+              "revision": 17
+            }
+          ]
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"projects\": [{\"projectId\": \"pj_riva\", \"name\": \"Riva\", \"revision\": 17}]}"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/call",
+      "params": {
+        "name": "get_storyboard",
+        "arguments": {
+          "projectId": "pj_riva",
+          "platform": "ios",
+          "locale": "en"
+        }
+      }
+    },
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "structuredContent": {
+          "projectId": "pj_riva",
+          "platform": "ios",
+          "locale": "en",
+          "revision": 17,
+          "screens": [
+            {
+              "screenId": "sc_1",
+              "title": "Find a cove",
+              "position": 1
+            },
+            {
+              "screenId": "sc_2",
+              "title": "Explore Oia",
+              "position": 2
+            },
+            {
+              "screenId": "sc_3",
+              "title": "Drive the coast",
+              "position": 3
+            },
+            {
+              "screenId": "sc_4",
+              "title": "Plan each day",
+              "position": 4
+            },
+            {
+              "screenId": "sc_5",
+              "title": "Save places",
+              "position": 5
+            }
+          ]
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"projectId\": \"pj_riva\", \"platform\": \"ios\", \"locale\": \"en\", \"revision\": 17, \"screens\": [{\"screenId\": \"sc_1\", \"title\": \"Find a cove\", \"position\": 1}, {\"screenId\": \"sc_2\", \"title\": \"Explore Oia\", \"position\": 2}, {\"screenId\": \"sc_3\", \"title\": \"Drive the coast\", \"position\": 3}, {\"screenId\": \"sc_4\", \"title\": \"Plan each day\", \"position\": 4}, {\"screenId\": \"sc_5\", \"title\": \"Save places\", \"position\": 5}]}"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "method": "tools/call",
+      "params": {
+        "name": "propose_headlines",
+        "arguments": {
+          "projectId": "pj_riva",
+          "platform": "ios",
+          "locale": "en",
+          "baseRevision": 17,
+          "requestId": "demo_001",
+          "edits": [
+            {
+              "screenId": "sc_1",
+              "title": "Sail around Milos"
+            }
+          ]
+        }
+      }
+    },
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "structuredContent": {
+          "proposalId": "pr_01",
+          "projectId": "pj_riva",
+          "baseRevision": 17,
+          "state": "pending",
+          "edits": [
+            {
+              "screenId": "sc_1",
+              "title": "Sail around Milos"
+            }
+          ],
+          "reviewUrl": "https://app.framekit.example/projects/pj_riva/proposals/pr_01"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"proposalId\": \"pr_01\", \"projectId\": \"pj_riva\", \"baseRevision\": 17, \"state\": \"pending\", \"edits\": [{\"screenId\": \"sc_1\", \"title\": \"Sail around Milos\"}], \"reviewUrl\": \"https://app.framekit.example/projects/pj_riva/proposals/pr_01\"}"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "method": "tools/call",
+      "params": {
+        "name": "get_proposal",
+        "arguments": {
+          "projectId": "pj_riva",
+          "proposalId": "pr_01"
+        }
+      }
+    },
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "structuredContent": {
+          "proposalId": "pr_01",
+          "projectId": "pj_riva",
+          "baseRevision": 17,
+          "state": "pending",
+          "edits": [
+            {
+              "screenId": "sc_1",
+              "title": "Sail around Milos"
+            }
+          ],
+          "reviewUrl": "https://app.framekit.example/projects/pj_riva/proposals/pr_01"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"proposalId\": \"pr_01\", \"projectId\": \"pj_riva\", \"baseRevision\": 17, \"state\": \"pending\", \"edits\": [{\"screenId\": \"sc_1\", \"title\": \"Sail around Milos\"}], \"reviewUrl\": \"https://app.framekit.example/projects/pj_riva/proposals/pr_01\"}"
+          }
+        ]
+      }
+    }
+  }
+]

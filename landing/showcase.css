@@ -1,0 +1,35 @@
+
+.hero h1{font-size:clamp(36px,7.35vw,110px);letter-spacing:-.075em}
+.hero .line2{font-size:.95em}
+.shot .headline small{display:block;font:500 5.5cqw/1.2 Inter,sans-serif;letter-spacing:-.02em;margin-top:2cqw}
+.shot mark{background:#ffdf79;color:#171a15;padding:0 .06em;border-radius:.1em}
+.shot.how{background:var(--bg,#ff5947);color:var(--fg,#171813)}
+.shot.inventory{background:var(--bg,linear-gradient(150deg,#191715 40%,#bd5112));color:var(--fg,#fff8ed)}
+.shot .currency{display:flex;flex-direction:column;background:#f7f4e9;color:#111;font:600 5cqw/1.2 Inter;gap:6cqw;padding:8%}
+.currency b{margin-bottom:13%;font-size:7cqw}
+.currency span{background:#ff5844;padding:14% 0;border-radius:3cqw;font:bold 9cqw DM}
+#studio .board,.five,.showGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.65%;align-items:center}
+#studio .board{padding:5% 3%;gap:2%}
+#studio .board button,.five button{width:100%;min-width:0}
+#studio .board button[aria-pressed=true]{outline:2px solid #19604b;outline-offset:4px;translate:0 -4px}
+#accentDemo[aria-pressed=true]{background:#ffdf79}
+.scenario{display:flex;gap:4px;width:fit-content;margin:28px auto 16px;padding:4px;border-radius:24px;background:#eaece5}
+.scenario button{border-radius:20px;padding:10px 18px;font-size:14px;font-weight:600}
+.scenario [aria-pressed=true]{background:#153c31;color:white}
+#studio [hidden]{display:none!important}
+#scenarioView{padding:28px;text-align:center;background:#f0f2eb;border-radius:24px}
+.showGrid{gap:16px;margin:24px auto;max-width:680px}.showGrid.local{grid-template-columns:repeat(3,1fr)}
+.showGrid button{min-width:0;font:600 12px Inter}.showGrid .shot{margin-bottom:8px}
+.showGrid [aria-pressed=true] .shot{outline:2px solid #146044;outline-offset:3px}
+#lookbook article{margin-top:42px}#lookbook h3{font-size:clamp(21px,3vw,36px);letter-spacing:-.045em}
+.five{margin-top:18px;min-height:200px}
+.five button,.showGrid button{transition:translate .22s}
+.five button:hover,.five button:focus-visible,.showGrid button:hover{translate:0 -7px}
+.tease{position:relative;overflow:hidden;border-radius:24px;max-height:260px;display:grid;place-items:center}
+.tease .five{filter:blur(12px);opacity:.65;width:100%}.tease a{position:absolute;top:44%;z-index:2}
+#repeatDemo{display:block;margin:12px auto;font:600 12px Inter;color:#56665c}
+.film>*{min-width:0;max-width:19%}
+@media(max-width:760px){#studio .board,.five{display:flex;overflow-x:auto;scroll-snap-type:x proximity;justify-content:start;gap:12px;padding:15px 8px}#studio .board button,.five button{flex:0 0 41%;scroll-snap-align:center}.scenario button{padding:9px 12px;font-size:12px}.showGrid.batch{grid-template-columns:repeat(3,1fr)}#scenarioView{padding:16px}.showGrid{gap:10px}.hero h1{font-size:9.2vw}}
+@media(prefers-reduced-motion:no-preference){.showGrid button{animation:riseIn .24s var(--delay) backwards}.local .headline,.tile mark,.tile small{animation:riseIn .18s backwards}@keyframes riseIn{from{opacity:0;translate:0 8px;scale:.96}}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+

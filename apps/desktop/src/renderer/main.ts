@@ -1,0 +1,1 @@
+// Forge Vite renderer entry (unused at runtime — main process loads v19 Studio URL).

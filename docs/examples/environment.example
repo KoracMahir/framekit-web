@@ -1,0 +1,18 @@
+# Ilustrativni nazivi za budući sistem. Vrijednosti nisu produkcijske.
+FRAMEKIT_ENV=staging
+PUBLIC_SITE_ORIGIN=https://framekit.example
+WEB_ORIGIN=https://app.framekit.example
+API_AUDIENCE=https://api.framekit.example/v1
+MCP_RESOURCE=https://mcp.framekit.example/mcp
+OIDC_ISSUER=https://auth.framekit.example
+OAUTH_WEB_CLIENT_ID=replace-at-deploy
+OAUTH_DESKTOP_PUBLIC_ID=replace-at-deploy
+CHATGPT_CALLBACK_ALLOWLIST=copy-from-client-management
+MCP_ENABLED=false
+MCP_PROPOSALS_ENABLED=false
+BILLING_ENABLED=false
+REQUIRE_VERIFIED_ACCOUNT=true
+# Samo server. Postaviti iz sigurne pohrane, izvan repozitorija.
+DATABASE_URL=
+PRIVATE_ASSET_BUCKET=
+OAUTH_WEB_CLIENT_SECRET=

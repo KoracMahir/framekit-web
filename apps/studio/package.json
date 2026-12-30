@@ -1,0 +1,14 @@
+{
+  "name": "@framekit/studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "echo 'Phase 1 studio is proxied v19 renderer at /phase1/riva.html'",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.2.2"
+  }
+}

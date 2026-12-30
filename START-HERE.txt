@@ -1,0 +1,17 @@
+FrameKit Studio 19
+
+1. Raspakuj cijeli ZIP. Uđi u folder FrameKit.
+2. U terminalu u tom folderu pokreni jednu od komandi.
+
+   Windows        py open_studio.py
+   macOS / Linux  python3 open_studio.py
+
+3. Otvori http://127.0.0.1:8080/hub.html ako se ne otvori sam.
+4. Koristi demo@example.test i upiši kod iz terminala. Ostavi terminal otvoren.
+
+Dovoljan je Python 3.9 ili noviji. Za lokalni rad ne treba Supabase.
+Studio otvara projekte. Landing otvara javnu stranicu. Design system sadrži
+komponente i pravila. Odaberi Varijante za primjere. Klikni zvjezdicu za favorite.
+
+Projekti su u pregledniku. Pri prelasku s ranije verzije zadrži isti profil,
+adresu, port i email. Prije prelaska na drugi računar preuzmi JSON projekta.

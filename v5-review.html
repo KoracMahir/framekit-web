@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="bs"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FrameKit v5 · Provjera</title><link rel="stylesheet" href="assets/guide.css">
+<style>
+main{max-width:1160px;margin:24px auto;padding:0 16px}iframe{height:810px;border:0;background:white;transform-origin:top left}
+#preview{overflow:auto;max-width:100%;border-radius:14px;border:1px solid #cad5d0;margin:16px 0}
+#checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:4px}
+#checks div{padding:8px;background:#e2f5e9;border-radius:6px;font-size:13px}#checks .fail{background:#ffe4dc}
+details{padding:14px;border-bottom:1px solid #daddd9}summary{cursor:pointer;font-weight:600}
+button,select,input{padding:10px;border:1px solid #b2bcb6;border-radius:8px;background:white;font:inherit}
+button{cursor:pointer;background:#193b31;color:white}button:disabled{opacity:.5}
+#preview{contain:inline-size}
+#preview:has(iframe:not([src])){display:none}
+#preview iframe{display:block}
+#tasks summary{overflow-wrap:anywhere}
+main{width:min(100%,1160px);overflow-wrap:anywhere}
+#checks{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
+#query{max-width:100%}
+@media(max-width:600px){main{margin:12px auto}h1{font-size:34px}iframe{height:740px}}
+</style></head>
+<body><main>
+<a href="hub.html">← FrameKit v5</a>
+<h1>Provjera interfejsa</h1>
+<p>Test koristi privremene primjere bez upisa u bazu projekata. Pokreni preko lokalnog servera. <a href="review.html">Provjere rendera i izvoza ↗</a></p>
+<button id="run">Pokreni provjere</button>
+<select id="width" aria-label="Širina prikaza"><option>390</option><option>768</option><option selected>1366</option></select>
+<output id="status" aria-live="polite"></output>
+<div id="checks"></div><div id="preview"><iframe title="Privremeni primjer" width="1366"></iframe></div>
+<h2>112 zadataka za ručni pregled</h2>
+<p>Otvori opis za očekivano ponašanje. Rezultati iznad provjeravaju pojedine tokove.</p>
+<input id="query" type="search" aria-label="Traži zadatke" placeholder="S009, L014, pozadina…">
+<div id="tasks"></div>
+<script>
+const one=q=>document.querySelector(q),frame=one('iframe'),checks=one('#checks'),statusBox=one('#status')
+let ok=0,total=0
+function record(name,pass){let x=document.createElement('div');x.textContent=(pass?'✓ ':'× ')+name;if(!pass)x.className='fail';checks.append(x);ok+=Number(!!pass);total++;statusBox.textContent=ok+' / '+total}
+function load(dir){
+ return new Promise((resolve,reject)=>{
+  let timer=setTimeout(()=>reject(Error('Isteklo vrijeme učitavanja')),25000)
+  frame.onload=()=>{clearTimeout(timer);resolve(frame.contentWindow)}
+  frame.src=dir+'/index.html'+'?sample=1&qa=1'
+ })
+}
+const wait=ms=>new Promise(done=>setTimeout(done,ms))
+one('#width').onchange=()=>frame.width=one('#width').value
+one('#run').onclick=async function(){
+ this.disabled=true;checks.replaceChildren();ok=total=0
+ try{
+ for(let dir of ['landing','studio']){
+  try{
+   let w=await load(dir),doc=w.document,q=s=>doc.querySelector(s),count=s=>doc.querySelectorAll(s).length
+   await doc.fonts.ready;await wait(240)
+   for(let width of [390,768,1366]){
+    frame.width=width;await wait(130)
+    record(dir+' · '+width+' px',doc.documentElement.scrollWidth<=width+1)
+   }
+   if(dir==='landing'){
+    record('L001 · 15 naslovnica',count('.atlasFinal button')===15)
+    record('L004 · pet kartica',count('.hero .miniNav button')===5)
+    record('L009 · režimi',count('.modeThumb')===3)
+    record('L010 · fontovi',count('.typeSamples button')===5)
+    record('L025 · teme',count('.briefs button')===7)
+    record('L026 · četiri asistenta',count('.modelPair')===4)
+    record('L038 · portfolio',count('#projects a')===23)
+    record('L044 · bonus',count('.perk .planDiff button')===5)
+    w.scenario(1);record('L017 · jezici i stilovi',count('.showGrid button')===6)
+    w.scenario(2);record('L020 · kampanja',count('.showGrid button')===15&&count('#campaignRow button')===5)
+    w.scenario(0);q('#inspectWork').click();record('L037 · mobilni set',count('.storyFull .miniNav button')===5);q('#popup').close()
+    q('#carry').click()
+    for(let i=0;i<50&&count('.transferResult img')!==5;i++)await wait(200)
+    record('L023 · stvarni prikaz iz Studija',count('.transferResult img')===5);q('#popup').close()
+   }else{
+    q('[data-fk=atlas]').click();q('[data-a=demo]')?.click();await wait(200)
+    record('S009 · izbor pozicije',count('#atSlot')===1&&count('.atBar .pickTile')>=5)
+    record('S012 · mapa',count('.mapMark')>=3)
+    q('[data-a=strips]').click();q('[data-a=export]').click()
+    record('S063 · prva grupa',count('#atPop .atProof canvas')===12)
+    q('#atPop [aria-label=Next]').click()
+    record('S063 · sljedeća grupa',!q('#atPop [aria-label=Previous]').disabled)
+    q('[data-a=cancel]').click();q('[data-a=close]').click()
+    w.commands();record('S001 · alati',count('dialog .pickTile')>=4)
+    w.vault();record('S003 · način spremanja',count('dialog .pickTile')>=2)
+    await w.act('newproject');record('S005 · uređaji',q('#newDevice').options.length===7)
+    w.newBatch();record('S049 · izvor',q('#basis')._picks.children.length>0)
+    w.localGrid();record('S047 · porijeklo sadržaja',count('.localeCell .pickRow')>0)
+    await w.act('export');record('S059 · obuhvat',q('#scope').options.length===3)
+    q('dialog').close();w.tool('frame');record('S017 · materijali',!!q('#panel [aria-label="Frame finish"].pickTile'))
+    w.visualRail('layout');record('S022 · ritam',count('.lensGrid .pickRow canvas')===3)
+    q('#lensClose').click()
+   }
+   await wait(250);record(dir+' · bez JS grešaka',!doc.body.dataset.error)
+  }catch(e){record(dir+' · '+e.message,false)}
+ }
+ }finally{this.disabled=false;frame.width=one('#width').value}
+}
+fetch('FrameKit-UI-112.md').then(r=>{if(!r.ok)throw Error();return r.text()}).then(s=>{
+ for(let m of s.matchAll(/^- \[ \] \*\*([SL]\d{3}.*?)\*\*\s+([^\n]+)/gm)){
+  let d=document.createElement('details'),title=document.createElement('summary'),txt=document.createElement('p')
+  title.textContent=m[1];txt.textContent=m[2];d.append(title,txt);one('#tasks').append(d)
+ }
+ one('#query').oninput=e=>{for(let d of one('#tasks').children)d.hidden=!d.textContent.toLowerCase().includes(e.target.value.toLowerCase())}
+}).catch(()=>one('#tasks').textContent='Pokreni python3 start.py i otvori ovu stranicu preko servera.')
+</script></main></body></html>

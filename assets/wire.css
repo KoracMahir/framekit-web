@@ -1,0 +1,11 @@
+html.wire{filter:grayscale(1)}
+.wire body{background:white!important}
+.wire img:not(.brand img),.wire .shot:not(#strip .shot),.wire canvas{background:repeating-linear-gradient(135deg,#eee 0 9px,#e7e7e7 9px 10px)!important;outline:1px solid #999;box-shadow:none!important}
+.wire canvas,.wire img{opacity:.2}
+.wire .poster,.wire .workArt,.wire .phone,.wire .store-shot{border:1px solid #777!important;box-shadow:none!important;background:#f0f0f0!important}
+.wire .shot .headline{color:#222!important;text-shadow:none}
+.wire .shot:before{display:none}
+.wire .display>*{visibility:hidden}.wire .display{background:linear-gradient(45deg,transparent 49.6%,#bbb 50%,transparent 50.4%),linear-gradient(-45deg,transparent 49.6%,#bbb 50%,transparent 50.4%),white!important}
+.wire .poster:after{content:"SCREENSHOT";font:600 10px monospace;letter-spacing:1px;position:absolute;top:50%;left:50%;translate:-50% -50%;pointer-events:none;color:#444}
+.wire *{animation:none!important;transition:none!important;box-shadow:none!important;scroll-behavior:auto!important}
+.wire .dark,.wire .end,.wire .pro{background:#333!important;color:#fff!important}

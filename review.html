@@ -1,0 +1,19 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>FrameKit · Release review</title>
+<style>*{box-sizing:border-box}body{margin:20px;background:#f3f6f4;color:#10382f;font:14px system-ui}header{display:flex;align-items:center;gap:15px;margin-bottom:14px}button,a{cursor:pointer;color:inherit;font:inherit;font-weight:600}button{padding:10px;background:white;border:1px solid #c2d2cf;border-radius:10px}main{display:grid;grid-template-columns:minmax(0,1fr) 345px;gap:15px}iframe{border:0;transform-origin:0 0;background:white}section{overflow:hidden}aside{max-height:85vh;overflow:auto}p{margin:0 0 3px;padding:6px;background:white;border-radius:6px;font-size:12px}p.bad{background:#ffd4bc}#proof{display:grid;grid-template-columns:repeat(15,1fr);gap:3px}img{width:100%}@media(max-width:800px){main{display:block}aside{max-height:none}header{flex-wrap:wrap}}</style>
+<header><a href="hub.html">FrameKit</a><button id="run">Run 25 checks</button><button id="home">Landing</button><button id="edit">Studio</button><select id="sizes" aria-label="Viewport width"></select><b id="score">Use localhost · temporary data</b></header>
+<main><div><section><iframe title="Design preview"></iframe></section><div id="proof"></div></div><aside></aside></main>
+<script>
+const f=document.querySelector('iframe'),box=document.querySelector('section'),out=document.querySelector('aside'),wait=()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))
+for(let w of [1440,1024,768,390,320])sizes.add(new Option(w+' px',w))
+function resize(w,h=w<500?844:960){let z=Math.min(1,box.clientWidth/w);f.width=w;f.height=h;f.style.transform='scale('+z+')';box.style.height=h*z+'px';return wait()}
+function load(page){return new Promise(ok=>{f.onload=()=>ok(f.contentWindow);f.src=page+'/index.html'+'?sample=1&qa=1&continue=1'})}
+function report(id,pass,msg){let a=document.createElement('p');a.textContent=(pass?'✓ ':'× ')+'V'+String(id).padStart(3,'0')+' · '+msg;if(!pass)a.className='bad';out.append(a);score.textContent=out.querySelectorAll('p:not(.bad)').length+' / '+out.children.length+' checked'}
+sizes.onchange=()=>resize(+sizes.value);window.onresize=()=>resize(+f.width,+f.height)
+home.onclick=()=>load('landing');edit.onclick=()=>load('studio')
+run.onclick=async()=>{run.disabled=true;out.replaceChildren();proof.replaceChildren();try{
+ await resize(390);let w=await load('landing');await wait();let transfer=await w.landingReview(report,resize)
+ await resize(1440);w=await load('studio');await w.studioReview(report,resize,transfer,(cv,title)=>{let img=new Image;img.src=cv.toDataURL();img.title=title;proof.append(img)})
+ score.textContent+=' · Finished'
+}catch(e){score.textContent='Stopped';out.append(String(e)+' '+e.stack?.slice(0,260))}finally{run.disabled=false}}
+resize(1440);load('landing')
+</script></html>

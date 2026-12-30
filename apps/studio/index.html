@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FrameKit Studio · Phase 1</title>
+    <link rel="stylesheet" href="/../../assets/tokens.css" />
+    <style>
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, sans-serif;
+        background: #f6f6f8;
+        color: #161720;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1rem;
+        padding: 1.25rem;
+      }
+      canvas {
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 8px 24px #16172014;
+      }
+      header {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid #e6e6eb;
+        background: #fff;
+      }
+      header h1 {
+        font-size: 1rem;
+        margin: 0 0 0.25rem;
+      }
+      header p {
+        margin: 0;
+        color: #5f6168;
+        font-size: 0.9rem;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-top: 0.5rem;
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

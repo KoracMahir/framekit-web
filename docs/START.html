@@ -1,0 +1,1006 @@
+<!doctype html><html lang="bs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FrameKit · Tehnička dokumentacija</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f4;color:#192922;font:17px/1.65 system-ui,sans-serif}main{max-width:1370px;display:grid;grid-template-columns:280px minmax(0,1fr);margin:auto;gap:5%;padding:36px 4%}nav{position:sticky;top:20px;align-self:start;max-height:94vh;overflow:auto}nav a,.files a{display:block;text-decoration:none;padding:10px;border-bottom:1px solid #d8ded6;font-size:14px}nav a:hover,.files a:hover{background:#e4eedf}a{color:#145b48;overflow-wrap:anywhere}h1,h2,h3{letter-spacing:-.04em;line-height:1.12;text-wrap:balance}h1{font-size:clamp(30px,3.3vw,48px)}h2{font-size:26px;margin-top:42px}section{margin:48px 0;border-top:1px solid #bfc7be;padding:16px 0;scroll-margin-top:20px}article{min-width:0}header{background:#142c25;color:white;border-radius:22px;padding:7%;position:relative;overflow:hidden}header b{font-size:clamp(46px,6.7vw,86px);line-height:1.2;letter-spacing:-.07em}header b span{color:#ff7447}header p{font:italic clamp(22px,3vw,34px)/1.2 Georgia;color:#d8f5ab;margin-top:10px}header small,nav strong{font-size:12px;text-transform:uppercase;letter-spacing:.1em}nav strong{display:block;padding:12px}header:after{content:'';position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 130% 125%,transparent 0 18px,#b8fccc26 19px 20px);mask-image:linear-gradient(110deg,transparent 44%,#000)}.note{background:#f7e7d5;border-radius:16px;padding:22px;margin-top:24px}table{border-collapse:collapse;width:100%;font-size:15px}tr{border-bottom:1px solid #d7dfd8}th,td{text-align:left;padding:11px;vertical-align:top;min-width:120px;overflow-wrap:anywhere}th{background:#ddebdc}tr:nth-child(even){background:#fff}.table,pre{overflow:auto}pre{background:#e7ede6;padding:18px;border-radius:12px;font-size:14px}code{overflow-wrap:anywhere}li{margin-block:9px}button{padding:12px 18px;border:none;border-radius:12px;background:#153a2d;color:white;margin-top:18px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #de5819}.files{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media(max-width:850px){main{display:block;padding:18px 5%}nav{position:static;max-height:none;margin-bottom:20px}nav a{padding:6px}.files{display:block}body{font-size:16px}}
+@page{size:A4;margin:17mm}
+@media print{body{font-size:10pt;background:white}main{display:block;padding:0}nav{display:none}header{background:white;color:#112f27;padding:0}header p{color:#163a2e}button{display:none}section{break-before:page;margin:0}h1,h2,h3{break-after:avoid}tr{break-inside:avoid}table{font-size:9pt}td,th{min-width:0;padding:5px}.table{overflow:visible}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#153a2d}}
+</style>
+<main><nav><strong>FrameKit / Sadržaj</strong><a href="#ch1">01 · Odluka za FrameKit</a><a href="#ch2">02 · Polazna verzija i korisnički tokovi</a><a href="#ch3">03 · Jedan repozitorij i dvije aplikacije</a><a href="#ch4">04 · Desktop za macOS, Windows i Linux</a><a href="#ch5">05 · Podaci, migracija i sinhronizacija</a><a href="#ch6">06 · ChatGPT i MCP nakon registracije</a><a href="#ch7">07 · API, poslovi i pravila pristupa</a><a href="#ch8">08 · Sigurnost, privatnost i operacije</a><a href="#ch9">09 · Plan razvoja i kriteriji isporuke</a><a href="#ch10">10 · Izvori i primjena</a><a href="#files">Tehnički prilozi</a><button onclick="window.print()">Štampa ili PDF</button></nav><article><header><small>Dokumentacija 1.0 · 30. 12. 2026.</small><br><b>FrameKit<span>.</span></b><p>Web, desktop i ChatGPT</p>Jedan editor za web, macOS, Windows i Linux.</header><div class="note"><strong>Kako čitati dokument</strong><br>Polazna verzija je v19. Desktop, cloud sinhronizacija i stvarni MCP su prijedlozi za razvoj. Dokumentacija ne sadrži instalere ili aktivan servis.</div><section id="ch1"><h1 id="01--odluka-za-framekit">01 · Odluka za FrameKit</h1>
+<p><strong>Jedan repozitorij, jedan editor, dva izdanja.</strong> Web i desktop koriste isti TypeScript model projekta, naredbe za uređivanje i Canvas renderer. Desktop koristi Electron za macOS, Windows i Linux. API i udaljeni MCP koriste zajedničke serverske funkcije. Jedan FrameKit račun vrijedi na svim platformama.</p>
+<h2 id="šta-dobija-korisnik">Šta dobija korisnik</h2>
+<p>Korisnica u web editoru složi pet prikaza aplikacije za putovanja. Na laptopu se prijavi istim računom, otvori sinhronizovan projekat i sačuva PNG. U ChatGPT-u odobri FrameKitu pristup samo tom projektu i zatraži kraće naslove. Novi tekst vidi kao prijedlog. Tek kada potvrdi razlike u FrameKitu, nastaje nova revizija. Projekti označeni kao lokalni ostaju na uređaju.</p>
+<h2 id="preporučeni-tehnološki-izbor">Preporučeni tehnološki izbor</h2>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Sloj</th>
+<th>Odluka</th>
+<th>Zašto odgovara projektu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Javni sajt</td>
+<td>Statički HTML i CSS, postepeno Astro + TypeScript</td>
+<td>Stranice već imaju sadržaj u HTML-u. Zadržati URL-ove i slati JS samo interaktivnim dijelovima.</td>
+</tr>
+<tr class="even">
+<td>Studio</td>
+<td>TypeScript, Vite, React za kontrole, Canvas 2D za dizajn</td>
+<td>Zadržava postojeće crtanje. React upravlja panelima i obrascima. Povlačenje na platnu ne zahtijeva ponovno crtanje cijelog interfejsa.</td>
+</tr>
+<tr class="odd">
+<td>Desktop</td>
+<td>Electron, Electron Forge, zajednički web paket</td>
+<td>Isti Chromium i lokalni fontovi na tri OS-a. Poseban proces upravlja fajlovima, prijavom i ažuriranjima.</td>
+</tr>
+<tr class="even">
+<td>Server</td>
+<td>Node.js u podržanoj LTS grani, TypeScript, Fastify</td>
+<td>Jedna implementacija prava, validacije i poslovnih pravila za REST i MCP.</td>
+</tr>
+<tr class="odd">
+<td>MCP</td>
+<td>Službeni TypeScript SDK, Streamable HTTP, OAuth 2.1</td>
+<td>ChatGPT dobija udaljeni servis koji radi i kad je desktop zatvoren.</td>
+</tr>
+<tr class="even">
+<td>Podaci</td>
+<td>PostgreSQL, privatna objektna pohrana, IndexedDB na webu i SQLite na desktopu</td>
+<td>Baza čuva stanje i revizije, pohrana veće slike, lokalni sloj nesinhronizovane izmjene.</td>
+</tr>
+<tr class="odd">
+<td>Identitet</td>
+<td>Jedan OIDC identitet, provjeren OAuth autorizacijski server</td>
+<td>Zadržati postojeće prijave ako prođu test integracije. Poseban OAuth klijent za web, desktop i ChatGPT.</td>
+</tr>
+<tr class="even">
+<td>Izvoz</td>
+<td>Lokalni Canvas za brzi rad, izolovan Chromium worker za ponovljiv cloud izvoz</td>
+<td>Ista scena i fontovi, stabilna referenca za serijske izvoze.</td>
+</tr>
+<tr class="odd">
+<td>Kvalitet</td>
+<td>pnpm workspaces, Vitest, Playwright, testovi na tri OS-a</td>
+<td>Jedna izmjena formata projekta automatski prolazi provjere za oba klijenta.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="zašto-electron-za-prvu-isporuku">Zašto Electron za prvu isporuku</h2>
+<p>Electron uključuje Chromium i Node.js [1]. FrameKit zavisi od mjerenja slova, prijeloma naslova, maski, gradijenata i izvoza slika. Ujednačena verzija Chromiuma pojednostavljuje kontrolu tih razlika. Trošak su veći instaleri, dodatna memorija i obavezno redovno ažuriranje ugrađenog preglednika. Isti engine ne garantuje identične piksele na svakoj grafičkoj kartici.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Opcija</th>
+<th>Isti editor</th>
+<th>Grafičko ponašanje</th>
+<th>Održavanje i odluka</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Electron + TS</td>
+<td>Da</td>
+<td>Chromium u aplikaciji</td>
+<td>Prvi izbor zbog dosljednog prikaza i jednostavnijeg razvoja.</td>
+</tr>
+<tr class="even">
+<td>Tauri 2 + TS/Rust</td>
+<td>Da</td>
+<td>WebView2 na Windowsu, WebKit na macOS-u i Linuxu [5]</td>
+<td>Ozbiljna alternativa ako mjerenja pokažu da veličina i memorija imaju prednost. Testirati iste scene prije promjene.</td>
+</tr>
+<tr class="odd">
+<td>Python + PySide6</td>
+<td>Djelimično, osim ako se ugradi web prikaz</td>
+<td>Qt ili ugrađeni web engine</td>
+<td>Koristan za zasebne alate obrade, ali donosi drugi jezik za desktop i pakovanje ovisnosti.</td>
+</tr>
+<tr class="even">
+<td>Odvojeni native editori</td>
+<td>Malo</td>
+<td>Različite implementacije</td>
+<td>Više paralelnih timova i veći rizik razlika u izlazu.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Python ostaje koristan.</strong> Zadržati postojeće generatore, lokalni server za v19 i testove dok ih novi sistem ne zamijeni. Windows ne zahtijeva zasebnu Python aplikaciju. Ako mali tim već efikasno održava Python backend, može zadržati Python uz iste OpenAPI ugovore. Ne održavati dvije ravnopravne implementacije istog API-ja.</p>
+<h2 id="granice-prve-verzije">Granice prve verzije</h2>
+<p>Predlažem lične projekte, opcionalnu sinhronizaciju, rad bez mreže nakon prve prijave te MCP čitanje i kreiranje prijedloga naslova. Automatsko objavljivanje u trgovinama, udaljeno brisanje, timski rad uživo i vlastiti AI model ostaju van prvog izdanja.</p>
+<p><strong>Pristup nakon registracije.</strong> Aktivan i potvrđen račun je prvi uslov. Korisnik još bira projekte i dozvole. Prijedlog je da povezivanje i osnovni alati budu dostupni svim potvrđenim računima. V19 prikazuje MCP u Pro ponudi. Prije lansiranja uskladiti cjenovnik i serversku provjeru plana. Do odluke nema stvarne naplate.</p>
+</section><section id="ch2"><h1 id="02--polazna-verzija-i-korisnički-tokovi">02 · Polazna verzija i korisnički tokovi</h1>
+<h2 id="šta-znamo-o-v19">Šta znamo o v19</h2>
+<p>Inventar je zasnovan na radu zabilježenom u razgovoru. Radna kopija je uklonjena održavanjem okruženja pa za ovu dokumentaciju nije izvedena nova revizija izvornog koda. Nazivi i komande ispod odnose se na ranije pregledanu verziju. Pri preuzimanju repozitorija provjeriti ih prema README.md, AUTH.md, ROUTES.md i testovima.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Područje</th>
+<th>Opisano u v19</th>
+<th>Potrebno za proizvod</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Landing i SEO</td>
+<td>Hero, kolekcije, demo editor i 15 dodatnih stranica. Javni sitemap ima 16 URL-ova s landingom.</td>
+<td>Sačuvati prepoznatljive URL-ove i sadržaj. Dodati stranicu za preuzimanje tek kad instaleri postoje.</td>
+</tr>
+<tr class="even">
+<td>Studio</td>
+<td>Uvoz, uređivanje, jezičke varijante, prikazi uređaja, PNG i ZIP tokovi</td>
+<td>Izdvojiti zajednički model, renderer, spremanje i validaciju.</td>
+</tr>
+<tr class="odd">
+<td>Račun</td>
+<td>Python server, lokalne testne šifre, predviđena Supabase autentikacija, serverska sesija</td>
+<td>Trajne sesije i opoziv, potvrđen identitet, OAuth server te provjera vlasništva.</td>
+</tr>
+<tr class="even">
+<td>Projekti</td>
+<td>Lokalni podaci u pregledniku i prijenos putem projektne datoteke</td>
+<td>Dobrovoljna migracija i sinhronizacija s revizijama.</td>
+</tr>
+<tr class="odd">
+<td>AI i cijene</td>
+<td>Skriptirani planer, simulacija MCP dozvola i prikaz planova</td>
+<td>Aktivna autorizacija, stvarni alati i nezavisna odluka o naplati.</td>
+</tr>
+<tr class="even">
+<td>Desktop</td>
+<td>Lokalno pokretanje preko preglednika</td>
+<td>Potpisana aplikacija po OS-u, lokalni fajlovi i ažuriranja.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="pokretanje-starog-projekta">Pokretanje starog projekta</h2>
+<p>Ako imaš kompletni Studio v19, raspakuj ga i otvori terminal u folderu FrameKit. Na Windowsu koristi <code>py open_studio.py</code>, na macOS-u ili Linuxu <code>python3 open_studio.py</code>. Za lokalni web paket pokreni <code>python3 start.py --local</code>, odnosno <code>py start.py --local</code>. Lokalni server koristi adresu <code>http://127.0.0.1:8080</code>. Testni kod pročitaj u terminalu. Ovaj način rada zadrži na vlastitom uređaju. Za produkciju koristi zasebno okruženje i provjerenu prijavu.</p>
+<p>Studio paket sadrži razvojni katalog na <code>/hub.html</code>. Za sve varijante koristi filtere i pretragu. Pravila dizajna su u <code>/system/index.html</code>, a javno izdanje ide na <code>/landing/index.html</code>. Web paket izostavlja razvojni katalog. Izvoz projekta uradi prije promjene profila preglednika, domene, porta ili uređaja.</p>
+<h2 id="karta-javnog-proizvoda">Karta javnog proizvoda</h2>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Ulaz</th>
+<th>Radnja korisnika</th>
+<th>Očekivani nastavak</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Templates i Examples</td>
+<td>Odabere aplikaciju i jedan od pet ekrana</td>
+<td>Demo otvara isti set i poziciju. Ne mijenja ranije projekte.</td>
+</tr>
+<tr class="even">
+<td>FrameKit AI</td>
+<td>Odabere jednu od šest aplikacija i jedan od tri stila</td>
+<td>Dobije pet naslova i prompt za kopiranje. Trenutni planer radi lokalno.</td>
+</tr>
+<tr class="odd">
+<td>Pricing</td>
+<td>Uporedi Free i Pro, promijeni ciklus i procijeni broj slika</td>
+<td>Cijene v19 su ilustrativne. Mjesečno 9 USD ili 84 USD godišnje, ekvivalent 7 USD mjesečno.</td>
+</tr>
+<tr class="even">
+<td>FAQ</td>
+<td>Pretraži 17 pitanja po temi ili tekstu</td>
+<td>Direktna veza otvara tačan odgovor, reset vraća sva pitanja.</td>
+</tr>
+<tr class="odd">
+<td>Guides</td>
+<td>Vodiči za naslove, lokalizaciju i kontrolu prije izvoza</td>
+<td>Primjer vodi u editor. Pregled dimenzija obrađuje fajlove lokalno.</td>
+</tr>
+<tr class="even">
+<td>Šest primjera</td>
+<td>Riva, Zest, Kicklab, Tally, Luma i Stride</td>
+<td>Putovanja, recepti, obuća, budžet, san i trčanje. Svaki primjer ima pet prikaza.</td>
+</tr>
+<tr class="odd">
+<td>Free kolekcije</td>
+<td>Stride, Sola i Stereo</td>
+<td>Otvaranje novog uzorka ili primjena na kopiju. Pozadine Tracks, Pools i Groove ostaju podesive.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="prvi-projekat-od-početka-do-izvoza">Prvi projekat od početka do izvoza</h2>
+<ol type="1">
+<li>Otvori primjer i klikni na ekran koji želiš mijenjati. Strelice u glavnoj galeriji mijenjaju aplikaciju, sličice mijenjaju pojedinačni ekran. Automatska promjena staje tokom interakcije i ne mijenja projekat.</li>
+<li>Odaberi nastavak u Studiju. Ako je potrebna prijava, poslije prijave vrati korisnika na isti nacrt. Sačuvaj ga lokalno pod privremenim ID-om umjesto stavljanja sadržaja u URL.</li>
+<li>Uvezi vlastite snimke preko Import screens. Provjeri orijentaciju i obrezivanje. Izvorna slika ostaje sačuvana. Svaki ekran dobija stabilan ID neovisan o redoslijedu.</li>
+<li>Izaberi okvir, uređaj, naslov i pozadinu. Jasno označi primjenjuje li se izmjena na jedan ekran ili cijeli set. Pokaži Undo nakon grupne izmjene.</li>
+<li>Napravi jezičku verziju. Prevedi naslov, zamijeni snimak lokalizovanom verzijom i provjeri najduži tekst. Upozori na jezik koji još koristi zamjenski sadržaj.</li>
+<li>Uključi pregled svake trgovine. Odaberi uređaj i izvezi jedan PNG prije cijele serije. Broj datoteka je suma stvarno odabranih kombinacija. Pet ekrana puta tri jezika puta dvije trgovine daje 30 slika ako svaka kombinacija postoji.</li>
+<li>Spremi uređivu kopiju projekta. PNG služi objavi, ZIP slika grupnom prijenosu, projektni arhiv nastavku rada.</li>
+</ol>
+<h2 id="predložena-stanja-interfejsa">Predložena stanja interfejsa</h2>
+<ul>
+<li><strong>Samo na uređaju</strong> — prikazati gdje je kopija i ponuditi opciju za sinhronizaciju.</li>
+<li><strong>Čeka mrežu</strong> — omogućiti lokalni rad i prikazati broj izmjena koje čekaju.</li>
+<li><strong>Sinhronizovano</strong> — prikazati potvrđenu reviziju i vrijeme zadnjeg uspjeha.</li>
+<li><strong>Sukob izmjena</strong> — prikazati obje verzije, ponuditi kopiju ili pregled razlika.</li>
+<li><strong>Nedostaje slika ili font</strong> — označiti konkretan ekran i ponuditi zamjenu. Finalni izvoz ne smije tiho koristiti pogrešan font.</li>
+<li><strong>Istekla prijava</strong> — sačuvati lokalni nacrt i nakon prijave nastaviti na istom koraku samo ako je račun isti.</li>
+<li><strong>Opozvana veza</strong> — prekinuti udaljene radnje. Vlasniku ostaviti projekat i historiju.</li>
+</ul>
+<p>Za novi dizajn koristiti iste tokene razmaka, kontrasta i fokusa. Na malim ekranima alati prelaze u donji panel. Povlačenje ima alternativu preko dugmadi i tastature. Svaki dijalog vraća fokus. Poštovati smanjeno kretanje i omogućiti pauzu automatske galerije.</p>
+</section><section id="ch3"><h1 id="03--jedan-repozitorij-i-dvije-aplikacije">03 · Jedan repozitorij i dvije aplikacije</h1>
+<h2 id="predloženo-stablo">Predloženo stablo</h2>
+<pre class="text"><code>framekit/
+  apps/site/                javne stranice, SEO, dokumentacija
+  apps/studio/              web ulaz i zajednički editor
+  apps/desktop/             Electron main, preload, paket i ažuriranje
+  apps/server/              REST i MCP adapteri, OAuth provjere
+  apps/render-worker/       izolovan izvoz slika
+  packages/domain/          projekat, revizije, komande, migracije
+  packages/renderer/        scena, mjere uređaja, tekst, efekti
+  packages/ui/              tokeni, kontrole, lokalizacija
+  packages/contracts/       sheme i generisani tipovi
+  packages/storage/         IndexedDB i SQLite adapteri
+  packages/services/        pravila pristupa i poslovne transakcije
+  packages/fixtures/        testni projekti i referentni prikazi
+  infra/                    migracije, konfiguracije i isporuka
+  docs/                     odluke, vodiči, pravila izdanja</code></pre>
+<p>U početku pokrenuti jedan modularan server i zaseban proces za izvoz. REST i MCP imaju različite ulaze. Oba pretvaraju zahtjev u istu naredbu, primjerice CreateProposal, i pozivaju isti servis. Baza i objektna pohrana ostaju privatne. Red poslova može u početku biti tabela u PostgreSQL-u sa zaključavanjem poslova, rokom zakupa i sigurnim ponavljanjem.</p>
+<h2 id="tok-podataka">Tok podataka</h2>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Izvor</th>
+<th>Prijelaz</th>
+<th>Odredište i odgovornost</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Web Studio</td>
+<td>HTTPS s aplikacijskom sesijom</td>
+<td>Server provjerava sesiju i prava, zatim vraća model projekta.</td>
+</tr>
+<tr class="even">
+<td>Desktop</td>
+<td>Lokalni IPC do glavnog procesa</td>
+<td>Glavni proces čita lokalnu bazu ili poziva API s vlastitim korisničkim tokenom.</td>
+</tr>
+<tr class="odd">
+<td>ChatGPT</td>
+<td>HTTPS na /mcp s OAuth tokenom</td>
+<td>MCP adapter provjerava dozvolu i prosljeđuje samo dozvoljene radnje.</td>
+</tr>
+<tr class="even">
+<td>Servis</td>
+<td>Transakcija</td>
+<td>Provjera vlasnika, revizije, kvote i idempotentnosti prije zapisa.</td>
+</tr>
+<tr class="odd">
+<td>Izvoz</td>
+<td>ID posla i fiksirana revizija</td>
+<td>Radnik učitava samo pripadajuće resurse, renderuje i prijavljuje rezultat.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="granice-koda">Granice koda</h2>
+<ul>
+<li>Model nema direktne zavisnosti o DOM-u, Reactu, Electronu ili bazi. Promjene prolaze kroz testabilne naredbe. Pregled i izvoz čitaju nepromjenjivi snimak stanja.</li>
+<li>Renderer dobija scenu, rezolver lokalnih resursa i mjere izlaza. Ne smije sam preuzimati proizvoljne adrese iz projektnog JSON-a.</li>
+<li>React sloj šalje naredbe i prikazuje rezultat. Komponente koriste selektore da promjena jedne kartice ne osvježava svih 30 prikaza.</li>
+<li>Ugovori sadrže pravila validacije u vrijeme izvršavanja. TypeScript tip sam po sebi ne validira podatke s mreže.</li>
+<li>Web i desktop implementiraju ista sučelja ProjectStore, AssetStore, ExportTarget i AuthSession. Lokalna putanja fajla nikad nije dio zajedničkog modela.</li>
+</ul>
+<h2 id="mapiranje-postojećeg-koda">Mapiranje postojećeg koda</h2>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>V19</th>
+<th>Budući modul</th>
+<th>Prvi dokaz uspjeha</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>studio/draw.js, geometry.js, surfaces.js, editions.js</td>
+<td>renderer i fixtures</td>
+<td>Ponoviti svih 15 Free prikaza bez gubitka pozadina.</td>
+</tr>
+<tr class="even">
+<td>studio/app.js, editor.js i canvas-tools.js</td>
+<td>domain i studio</td>
+<td>Pomjeranje, Undo i ponovno otvaranje daju istu scenu.</td>
+</tr>
+<tr class="odd">
+<td>studio/finish.js i plans.js</td>
+<td>izvoz, dozvole, korisnički tokovi</td>
+<td>Odvojiti lokalni demo od stvarne provjere prava na serveru.</td>
+</tr>
+<tr class="even">
+<td>landing/flow.js i v5.js</td>
+<td>ulaz za nacrte</td>
+<td>Nastavak čuva svih pet naslova, odabrani ekran i pozadinu.</td>
+</tr>
+<tr class="odd">
+<td>make_guides.py, product_pages.py, guides/</td>
+<td>site</td>
+<td>Zadržati javne adrese, naslove, sidra i sitemap.</td>
+</tr>
+<tr class="even">
+<td>start.py i account/</td>
+<td>server i auth</td>
+<td>Zadržati postojeću prijavu do provjere migracije.</td>
+</tr>
+<tr class="odd">
+<td>system/ i assets/tokens.css</td>
+<td>ui</td>
+<td>Isti fokus, raspored, boje i komponente u oba klijenta.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="pravila-za-grafiku">Pravila za grafiku</h2>
+<p>Koordinate čuvati relativno na ciljnu površinu. Za izvoz izračunati stvarne piksele jednom. Sačuvati font i njegovu verziju, poravnanje, razmak slova, nagib, okvir, recept pozadine, sjeme i položaj motiva. Novi predložak ne smije promijeniti staru reviziju. Kod promjene recepta sačuvati njegovu staru verziju ili migrirati kopiju uz usporedni prikaz.</p>
+<p>Slojevi redom idu od osnovne boje preko dekoracije, zaštitnog gradijenta i uređaja do naslova i oznaka. Na svim pozadinama provjeriti čitljivost naslova i preklapanje s kamerom i rubovima. Za tekst mjeriti stvarne glifove nakon učitavanja fonta. Zadržati prijelome redova, dijakritiku i smjer pisanja.</p>
+<p><strong>Memorija izvoza.</strong> RGBA površina od 1320 × 2868 zauzima približno 14,4 MiB prije dodatnih slojeva. Trideset takvih površina traži približno 433 MiB samo za sirove piksele. Renderovati serijski ili s ograničenim brojem radnika, oslobađati slike i upisivati ZIP postepeno. Za dio s transparentnošću koristiti PNG. Izlaz mora sadržavati izvještaj o preskočenim ekranima.</p>
+<p>Ne obećavati identičan izvoz kroz Safari, Firefox, Chromium i grafičke drajvere. Za referentni izlaz vezati verziju Chromiuma, fontove, renderer i profil boja uz posao. Referentne slike mijenjati tek nakon vizuelnog pregleda razlika. Stvarne zahtjeve trgovina provjeriti prije izdanja i verzionirati u registru uređaja.</p>
+</section><section id="ch4"><h1 id="04--desktop-za-macos-windows-i-linux">04 · Desktop za macOS, Windows i Linux</h1>
+<h2 id="kako-dijeliti-aplikaciju">Kako dijeliti aplikaciju</h2>
+<p>Isti build editora isporučiti kao web bundle i kao lokalne resurse instalera. Desktop aplikacija se otvara i bez pristupa javnom sajtu. Sistemsku traku, menije, prečice, prozore, prijavu i fajlove dodaje Electron. Ažuriranje marketinške stranice ne zahtijeva novu verziju desktopa.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Proces</th>
+<th>Odgovornost</th>
+<th>Ograničenje</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Main</td>
+<td>Dijalozi za odabir fajlova, SQLite, sesija, mreža, meni i nadogradnje</td>
+<td>Validira poruku i pošiljaoca za svaku IPC radnju.</td>
+</tr>
+<tr class="even">
+<td>Preload</td>
+<td>Ograničene funkcije preko contextBridge</td>
+<td>Izložiti izbor slike, spremanje izvoza i status sinhronizacije. Bez općeg pristupa IPC-u.</td>
+</tr>
+<tr class="odd">
+<td>Renderer</td>
+<td>Isti UI i Canvas kao na webu</td>
+<td>Uključiti sandbox i contextIsolation, isključiti nodeIntegration [2].</td>
+</tr>
+<tr class="even">
+<td>Radnik</td>
+<td>Dekodiranje i izvoz većih setova</td>
+<td>Kontrolisati veličinu, vrijeme, broj poslova i otkazivanje.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Učitavati samo vlastiti upakovani interfejs. Blokirati neodobrenu navigaciju, nova prozorska odredišta i dozvole. Vanjske HTTPS linkove otvarati u sistemskom pregledniku nakon validacije. Uvesti restriktivan Content Security Policy. Izvorne slike kopirati u privatnu biblioteku projekta tek nakon izbora. Renderer koristi privremeni identifikator odabira, bez direktnog pristupa cijelom disku.</p>
+<h2 id="prijava-na-desktopu">Prijava na desktopu</h2>
+<ol type="1">
+<li>Desktop pokreće prijavu u sistemskom pregledniku s zasebnim javnim OAuth klijentom, Authorization Code tokom, PKCE S256 i jednokratnim stanjem [6].</li>
+<li>Autorizacijski server prijavljuje korisnika ili vodi eksplicitnu registraciju. Browser callback je registrirani povratni URL. Za desktop koristiti podržani loopback povrat na 127.0.0.1 sa slučajnim portom i kratkim trajanjem, uz provjeru izvora odgovora.</li>
+<li>Glavni proces provjerava stanje i issuer, razmjenjuje kod i zatvara lokalni listener. Aplikacija ne isporučuje privatni client secret.</li>
+<li>Pristupni token držati kratko u memoriji. Token za obnovu spremiti kroz siguran OS mehanizam. Ako Linux nema odgovarajuću sigurnu pohranu, uključujući slučaj basic_text, zahtijevati novu prijavu nakon zatvaranja [4].</li>
+<li>Kod odjave zaustaviti sinhronizaciju, opozvati sesiju prema mogućnostima provajdera i odvojiti lokalne podatke po računu. Nikada automatski prenijeti nacrt između računa.</li>
+</ol>
+<h2 id="pakovanje-i-podrška">Pakovanje i podrška</h2>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Sistem</th>
+<th>Prvi cilj distribucije</th>
+<th>Obavezna provjera</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>macOS</td>
+<td>Odvojeni arm64 i x64 buildovi ili provjeren universal paket. DMG za preuzimanje.</td>
+<td>Developer ID potpis, notarizacija i provjera na čistom računaru [3]. Provjeriti Retina, Cmd prečice i instalaciju nove verzije.</td>
+</tr>
+<tr class="even">
+<td>Windows</td>
+<td>Potpisani x64 instalacijski paket. ARM64 dodati nakon testiranja zavisnosti.</td>
+<td>Testirati bez administratorskih prava gdje je instalacija po korisniku, skalu 125/150%, Unicode putanje, antivirusnu provjeru i nadogradnju.</td>
+</tr>
+<tr class="odd">
+<td>Linux</td>
+<td>Početi s x64 DEB paketom za odabrani Ubuntu LTS, potom RPM ili Flatpak prema potražnji.</td>
+<td>X11 i Wayland, dijalozi za fajlove, dostupnost keyringa, potpisi repozitorija. Navesti podržane distribucije po verziji.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Natpis „Linux” mora voditi na listu testiranih distribucija. Formate i minimalne OS verzije zaključati tek uz odabranu Electron verziju i CI matricu. Za macOS i Windows izabrati kompatibilan format ažuriranja. Za Linux koristiti sistemski repozitorij paketa jer ugrađeni Electron autoUpdater nema Linux podršku [7].</p>
+<h2 id="rad-bez-mreže-i-oporavak">Rad bez mreže i oporavak</h2>
+<p>Otvaranje ranije autorizovanog lokalnog projekta dozvoliti prema lokalnoj politici zaključavanja. Prvu prijavu, uključivanje sinhronizacije, promjenu dozvola i udaljene alate zahtijevati online. Mobilni preglednik dobija isti web editor prilagođen dodiru.</p>
+<p>Nakon izmjene zabilježiti naredbu u SQLite transakciju i lokalni red za sinhronizaciju. Nakon rušenja ponuditi oporavak. Kod nedostatka prostora prijaviti grešku i ponuditi spremanje na drugu lokaciju. Pri pisanju koristiti privremeni fajl i provjeru prije zamjene. Nikada ne zamijeniti zadnju čitljivu kopiju djelimičnim arhivom.</p>
+<p>Prije nadogradnje baze stvoriti testiranu sigurnosnu kopiju. U slučaju neuspjele migracije onemogućiti novo pisanje i ponuditi čitanje stare kopije. Potpisani paket prvo puštati internim korisnicima, zatim maloj grupi i tek potom svima. Na desktop kanalima testirati i nadogradnju s prethodne verzije, a ne samo čistu instalaciju.</p>
+</section><section id="ch5"><h1 id="05--podaci-migracija-i-sinhronizacija">05 · Podaci, migracija i sinhronizacija</h1>
+<h2 id="izvor-istine">Izvor istine</h2>
+<p>Lokalni projekat ima samo lokalnu kopiju. Kod uključene sinhronizacije server čuva potvrđenu historiju, a uređaj zadnje potvrđeno stanje i nepotvrđene operacije. Projekt postaje vidljiv ChatGPT-u tek uz dodatnu dozvolu vezanu za konkretnu vezu. Sinhronizacija i davanje MCP dozvole su dvije odvojene odluke.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Tabela</th>
+<th>Ključna polja</th>
+<th>Pravilo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>accounts</td>
+<td>id, issuer, subject, status, verified_at, deleted_at</td>
+<td>Jedinstveni par issuer + subject. Adresa e-pošte se može mijenjati.</td>
+</tr>
+<tr class="even">
+<td>projects</td>
+<td>id, owner_id, title, head_revision, archived_at</td>
+<td>U prvoj verziji jedan vlasnik. Arhivirani projekat nestaje iz MCP prikaza.</td>
+</tr>
+<tr class="odd">
+<td>revisions</td>
+<td>project_id, number, parent, schema_version, renderer_version, document, actor_id</td>
+<td>Jedinstveni broj u projektu. Stara revizija je nepromjenjiva.</td>
+</tr>
+<tr class="even">
+<td>assets i revision_assets</td>
+<td>id, owner_id, object_key, mime, bytes, width, height, status</td>
+<td>Veza provjerava pripadnost projektu. Brisanje tek nakon provjere svih referenci.</td>
+</tr>
+<tr class="odd">
+<td>connections</td>
+<td>id, account_id, oauth_client_id, grant_ref, scopes, revoked_at</td>
+<td>Jedna dodjela ima provjerljiv identitet. Ne pohranjivati sirove pristupne tokene u ovoj tabeli.</td>
+</tr>
+<tr class="even">
+<td>connection_projects</td>
+<td>connection_id, project_id, allow_read, allow_propose</td>
+<td>Samo vlasnik može dodati svoj projekat. Izostanak reda znači zabranu.</td>
+</tr>
+<tr class="odd">
+<td>proposals</td>
+<td>id, connection_id, project_id, base_revision, edits, state, expires_at</td>
+<td>Prijedlog ostaje odvojen od objavljene revizije.</td>
+</tr>
+<tr class="even">
+<td>export_jobs</td>
+<td>id, project_id, revision, request, state, lease_until, attempts, result_key</td>
+<td>Radnik dobija samo resurse te revizije.</td>
+</tr>
+<tr class="odd">
+<td>operations</td>
+<td>principal, operation, request_id, fingerprint, result_ref, expires_at</td>
+<td>Jedinstvena kombinacija prva tri polja. Isti ID s drugim sadržajem je sukob.</td>
+</tr>
+<tr class="even">
+<td>audit_events</td>
+<td>id, actor_id, connection_id, action, result, resource_id, created_at, trace_id</td>
+<td>Bez punog prompta, tokena, naslova ili privatnih URL-ova.</td>
+</tr>
+<tr class="odd">
+<td>entitlements</td>
+<td>account_id, feature, source, valid_until</td>
+<td>Server određuje prava. Lokalna oznaka Pro demo ne daje produkcijska prava.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Baza treba vanjske ključeve i indekse za vlasnika, zadnju reviziju, aktivne dozvole i čekajuće poslove. U PostgreSQL-u uključiti Row Level Security gdje klijent ili servis pristupa korisničkim redovima. Izvršna uloga nema BYPASSRLS niti vlasništvo nad tabelama. Politike provjeravaju i čitanje i novi sadržaj pri upisu. Administratorske poslove izolovati [12].</p>
+<h2 id="ugovor-projekta">Ugovor projekta</h2>
+<p>Primjer u examples/project.json validira se prema spec/project.schema.json. To je minimalni budući format za dogovor timova. Prije migracije proširiti ga punim slojevima, efektima, uređajima, tipografijom i lokalizacijama iz stvarnih v19 dokumenata. Originalni v19 JSON zadržati uz kopiju dok poređenje ne prođe. Minimalni primjer se ne uvozi direktno u v19.</p>
+<p>Projektni arhiv sadrži manifest verzije, JSON scene, mapu resursa s veličinama i kontrolnim vrijednostima te slike. Fontove uključiti samo kada licenca dopušta prijenos. Nedostupnu licencu prijaviti prije izvoza. Odbiti apsolutne putanje i izlazak iz radnog foldera te ograničiti broj datoteka, veličinu nakon raspakivanja i broj piksela.</p>
+<h2 id="prva-migracija-s-v19">Prva migracija s v19</h2>
+<ol type="1">
+<li>Na staroj adresi i u starom profilu ponuditi izvoz. Preglednik na drugoj domeni ne vidi automatski staru IndexedDB bazu.</li>
+<li>Napraviti kopiju i probnu konverziju. Prebrojati setove, slike, jezike, varijante i posebne fontove. Ne odbacivati nepoznata polja.</li>
+<li>Usporediti najmanje naslovnicu, najduži prevod, tablet, rotirani telefon i sve tri vrste Free pozadina. Ako ima razlike, otvoriti kopiju za pregled.</li>
+<li>Korisnik bira ostaje li projekat lokalno. Za prijenos rezervisati ID, poslati slike u privatnu pohranu pa potvrditi manifest tek nakon provjere svih resursa.</li>
+<li>Otvoriti na drugom uređaju, ponoviti izvoz i uporediti. Tek tada označiti migraciju uspješnom. Izvorni projekat ne brisati automatski.</li>
+</ol>
+<h2 id="primjer-sukoba">Primjer sukoba</h2>
+<p>Web i desktop počinju na reviziji 17. Web mijenja prvi naslov i zapisuje reviziju 18. Desktop s bazom 17 pokušava spremiti drugi naslov. Server vraća 409 i trenutnu reviziju 18. Klijent preuzima izmjene. Ako su ID ekrana i promijenjeno polje različiti, može ponuditi spajanje, prikazati razlike i poslati novu operaciju s bazom 18. Ako oba mijenjaju isti naslov, prikazuje obje vrijednosti i nudi kopiju. Brisanje i paralelno uređivanje uvijek traže odluku.</p>
+<p>Prijedlog ChatGPT-a nastao na reviziji 17 ne primjenjuje se automatski na 18. Umjesto toga dobija status zastarjelog prijedloga. Korisnik pregleda novu verziju i može zatražiti novu preporuku. Isti zahtjev nakon prekida mreže vraća već nastali rezultat ako prava još vrijede.</p>
+</section><section id="ch6"><h1 id="06--chatgpt-i-mcp-nakon-registracije">06 · ChatGPT i MCP nakon registracije</h1>
+<h2 id="nezaobilazno-pravilo">Nezaobilazno pravilo</h2>
+<p><strong>Neregistrovana osoba ne može koristiti nijedan FrameKit alat.</strong> Poznavanje URL-a, instaliranje dodatka u ChatGPT-u, registracija OAuth klijenta i posjedovanje FrameKit računa su različite stvari. Otkrivanje javnih OAuth metapodataka ne daje pravo na sadržaj. Prvi poslovni poziv zahtijeva važeću prijavu, potvrđen aktivan račun, odobrenu vezu i odgovarajuće pravo.</p>
+<p>ChatGPT je MCP klijent. FrameKit izlaže udaljeni MCP server putem Streamable HTTP na <code>https://mcp.framekit.example/mcp</code>. Domen je primjer. Produkcija mora imati stvarni javni HTTPS endpoint. Desktop i web ne moraju biti otvoreni. Server radi samo nad projektima koji postoje na serveru. Za testiranje privatnog okruženja mogu se koristiti podržane opcije tunela [8, 9].</p>
+<h2 id="tok-za-korisnika">Tok za korisnika</h2>
+<ol type="1">
+<li>Otvori FrameKit → Create account. Izaberi Google ili potvrđenu e-poštu. Ako se registracija desi tokom povezivanja, završi je i vrati se na ekran pristanka. Ne dodjeljuj pristup samim kreiranjem računa.</li>
+<li>Odaberi projekat, uključi sinhronizaciju i sačekaj potvrdu zadnje revizije. U Settings → Connections vidi koje projekte možeš dijeliti.</li>
+<li>U ChatGPT-u otvori dostupnu FrameKit integraciju ili testnu vezu koju je pripremio administrator. Izaberi Connect. Ako nemaš račun, FrameKit nudi prijavu ili registraciju. Bez potvrde nema koda za pristup.</li>
+<li>Na vlastitoj FrameKit domeni provjeri prijavljeni račun i naziv klijenta. Označi projekte i dozvole. Početno nijedan projekat nije označen. Za pregled traži se samo čitanje, a za prijedloge dodatna dozvola.</li>
+<li>Nakon odobrenja vrati se u ChatGPT. U novom razgovoru odaberi FrameKit. Probaj zahtjev „Prikaži projekte koje sam podijelio i izdvoji onaj za putovanja.”</li>
+<li>Zatraži kraće naslove. FrameKit vraća link na prijedlog i prikazuje staru i novu vrijednost. U Studiju odaberi Prihvati ili Odbij. Potvrda u chatu sama ne mijenja originalni dizajn.</li>
+<li>U Settings → Connections ukloni projekat ili odaberi Disconnect. Sljedeći poziv mora biti odbijen i prije isteka prethodno izdanog tokena. Opoziv ne povlači podatke koji su već prikazani u razgovoru.</li>
+</ol>
+<p>Ovo je projektovani tok. U v19 korisnik danas može isprobati samo lokalni planer i simulaciju dozvola. Povezivanje stvarnog servisa zahtijeva isporučen backend, konfigurisan identitet i pristup odgovarajućoj funkciji unutar ChatGPT računa ili radnog prostora.</p>
+<h2 id="ugovor-identiteta">Ugovor identiteta</h2>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Komponenta</th>
+<th>Predložena adresa ili postavka</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Web aplikacija</td>
+<td><a href="https://app.framekit.example">https://app.framekit.example</a></td>
+</tr>
+<tr class="even">
+<td>REST API</td>
+<td><a href="https://api.framekit.example/v1">https://api.framekit.example/v1</a></td>
+</tr>
+<tr class="odd">
+<td>Kanonski MCP resurs i očekivani audience</td>
+<td><a href="https://mcp.framekit.example/mcp">https://mcp.framekit.example/mcp</a></td>
+</tr>
+<tr class="even">
+<td>Zaštićeni resurs, RFC 9728</td>
+<td><a href="https://mcp.framekit.example/.well-known/oauth-protected-resource/mcp">https://mcp.framekit.example/.well-known/oauth-protected-resource/mcp</a></td>
+</tr>
+<tr class="odd">
+<td>OAuth issuer</td>
+<td><a href="https://auth.framekit.example">https://auth.framekit.example</a></td>
+</tr>
+<tr class="even">
+<td>OAuth discovery</td>
+<td><a href="https://auth.framekit.example/.well-known/oauth-authorization-server">https://auth.framekit.example/.well-known/oauth-authorization-server</a></td>
+</tr>
+<tr class="odd">
+<td>Početne dozvole</td>
+<td>projects.read i proposals.write</td>
+</tr>
+</tbody>
+</table></div>
+<p>Objavi i kompatibilnu korijensku adresu metapodataka ako je potrebna klijentu. Obje moraju opisati isti resurs. JSON primjer je u examples/protected-resource.json. Authorization server objavljuje stvarne authorize i token adrese, podržane metode prijave klijenta, PKCE, scopes i, za potpisane JWT tokene, JWKS adresu. Nemoj oglasiti opcije koje klijent nema pravo koristiti. OIDC scopes koje oglašavaš uskladi s konfiguracijom klijenta [8].</p>
+<p><strong>Izbor provajdera je tehnički uslov prve faze.</strong> Prvo ispitati postojeći identitet iz v19. Odobriti samo konfiguraciju koja podržava stvarni ChatGPT tok, PKCE S256, resource indikatore, pravilan audience, granularne dozvole, opoziv i identifikaciju konkretne dodjele. Ako stari sistem nudi samo prijavu, upotrijebiti upravljani OAuth server koji prolazi testove i povezati identitet kroz provjerenu federaciju ili kontrolisanu migraciju. Ne graditi vlastitu implementaciju OAuth protokola. Ne spajati naloge na osnovu same adrese e-pošte.</p>
+<h2 id="redoslijed-za-razvojni-tim">Redoslijed za razvojni tim</h2>
+<ol type="1">
+<li>Za prvi pilot koristiti prethodno konfigurisanog OAuth klijenta ako odabrani način povezivanja to podržava. CIMD ili dinamičku registraciju klijenta uključiti kada su potrebni i testirani. Registracija klijenta nikada ne kreira korisnički račun.</li>
+<li>Zaštićeni MCP zahtjev bez vjerodajnica dobija HTTP 401 i zaglavlje iz primjera. Server može izložiti minimalni opis protokola i statičke sheme kada je to potrebno za povezivanje. Nikad ne vraćati listu korisničkih projekata ili sadržaj bez autorizacije. Provjeriti discovery i inicijalizaciju sa stvarnim klijentom.</li>
+<li>Koristiti Authorization Code + PKCE S256. Tačnu povratnu adresu iz postavki konkretnog ChatGPT klijenta dodati na listu dozvoljenih adresa. Ne upisivati univerzalni callback napamet. Provjeriti podršku za issuer identifikaciju i povratni iss prema postavkama provajdera [8].</li>
+<li>Tokom autorizacije i razmjene koda prenijeti isti resource. Nakon prijave provjeriti potvrđen identitet i status računa. Pristanak veže račun, OAuth klijenta, zasebnu dodjelu, odabrane projekte i opseg prava.</li>
+<li>Razmjena vraća access token za MCP resurs. API token za desktop, ID token ili web kolačić ne vrijede za /mcp. Refresh tokene obrađuju klijent i autorizacijski server. MCP server ih ne prima.</li>
+<li>Za JWT koristiti održavanu biblioteku i ključeve pouzdanog issuera. Provjeriti potpis, dozvoljene algoritme, issuer, audience, rok, početak važenja, subject, client i scopes. Za opaque tokene koristiti provjeru kod autorizacijskog servera. Identifikator dodjele mora biti dobijen iz pouzdanog claim-a ili introspekcije. Kad taj podatak nije dostupan, blokirati izdanje dok se ne riješi vezivanje i opoziv.</li>
+<li>Za svaku radnju provjeriti aktivnu dodjelu na serveru. Učitati projekat samo ako je korisnik vlasnik i ako je projekat na odobrenoj listi. Ponoviti provjeru unutar transakcije prije upisa. Ako servis za provjeru prava nije dostupan, privatna radnja se odgađa.</li>
+<li>Ne prosljeđivati dolazni access token drugom API-ju. Adapter poziva zajednički servis s internim kontekstom identiteta. Poruke o grešci ne sadrže tokene ni identifikatore tuđih projekata.</li>
+</ol>
+<pre class="http"><code>HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer resource_metadata=&quot;https://mcp.framekit.example/.well-known/oauth-protected-resource/mcp&quot;, scope=&quot;projects.read&quot;
+Cache-Control: no-store</code></pre>
+<p>Ako autentikacija nedostaje prilikom poziva alata kroz OpenAI host, uskladiti izazov s OpenAI pravilima za greške alata i <code>_meta["mcp/www_authenticate"]</code>. Označiti alate odgovarajućim OAuth securitySchemes. Ne nuditi noauth kao rezervni pristup. Anotacije samo opisuju ponašanje, dok prava provodi server [8, 10, 11].</p>
+<h2 id="alati-prvog-izdanja">Alati prvog izdanja</h2>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Alat</th>
+<th>Dozvola</th>
+<th>Rezultat</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>list_projects</td>
+<td>projects.read</td>
+<td>Najviše 20 dozvoljenih projekata po stranici, id, naziv i revizija. Prazan rezultat je dozvoljen.</td>
+</tr>
+<tr class="even">
+<td>get_storyboard</td>
+<td>projects.read</td>
+<td>Do 30 ekrana po stranici za konkretnu trgovinu i jezik. Vraća ID, naslov, podnaslov i redoslijed. Bez originalnih slika.</td>
+</tr>
+<tr class="odd">
+<td>propose_headlines</td>
+<td>projects.read i proposals.write</td>
+<td>Sprema odvojeni prijedlog za 1–5 naslova na odabranoj reviziji. Ne mijenja projekat.</td>
+</tr>
+<tr class="even">
+<td>get_proposal</td>
+<td>projects.read</td>
+<td>Status i razlike za isti račun, istu vezu i još uvijek dozvoljeni projekat.</td>
+</tr>
+</tbody>
+</table></div>
+<p>U spec/mcp-tools.json su predloženi deskriptori za tools/list. U examples/mcp.json je ilustracija tools/call nakon uspješne inicijalizacije. Konkretno protokolsko pregovaranje vodi SDK. Poziv alata nije REST ruta po nazivu funkcije. Privatni odgovor se ne kešira javno. Ne izlagati proizvoljno čitanje putanja, učitavanje vanjskih URL-ova, ispis svih resursa, naplatu, objavljivanje ili brisanje.</p>
+<h2 id="primjer-odobrenja-i-greške">Primjer odobrenja i greške</h2>
+<p>Korisnik je podijelio projekat Riva, reviziju 17, s pravom predlaganja. Prijedlog mijenja naslov ekrana sc_1 iz „Find a cove” u „Sail around Milos”. Server čuva prijedlog pr_01. U Studiju korisnik može prihvatiti prijedlog samo ako je još uvijek na reviziji 17. Prihvat kreira reviziju 18. Ponovljeni zahtjev s istim requestId i sadržajem vraća prethodni rezultat, bez druge kopije. Različit sadržaj s istim ID-om je greška.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Situacija</th>
+<th>Očekivanje</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nema tokena ili pogrešan audience</td>
+<td>401 i odgovarajući OAuth izazov.</td>
+</tr>
+<tr class="even">
+<td>Token vrijedi ali nedostaje scope</td>
+<td>403 insufficient_scope na resursnoj granici ili odgovarajući izazov alata. Zatražiti ciljanu saglasnost.</td>
+</tr>
+<tr class="odd">
+<td>Izmišljeni ili tuđi ID</td>
+<td>Isti odgovor RESOURCE_NOT_FOUND. Ne otkrivati postoji li projekat.</td>
+</tr>
+<tr class="even">
+<td>Promijenjena revizija</td>
+<td>REVISION_CONFLICT. Ponovo učitati storyboard.</td>
+</tr>
+<tr class="odd">
+<td>Opozvan pristup projektu</td>
+<td>Rezultat nije dostupan ni kroz raniji ID prijedloga ili idempotentni replay.</td>
+</tr>
+<tr class="even">
+<td>Nevažeća shema</td>
+<td>Odbiti parametre prije poslovne radnje. MCP protokolske greške odvojiti od poslovnih grešaka s isError.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="kako-testirati-u-chatgpt-u">Kako testirati u ChatGPT-u</h2>
+<p>Na stagingu koristiti izmišljene projekte i dva računa. Provjeriti MCP Inspectorom inicijalizaciju, spisak alata, autorizaciju i pokušaj poziva bez dozvole. Zatim u podržanom ChatGPT sučelju za Plugins odabrati dodavanje vlastitog MCP servera, unijeti adresu s /mcp i podesiti OAuth. Provjeriti callback u postavkama klijenta. Pregledati otkrivene alate i instalirati testnu integraciju. U novom razgovoru izabrati je preko @. Tačan naziv opcije i dostupnost zavise od klijenta i pravila radnog prostora [9].</p>
+<p>Prvo odobriti samo Rivu i čitanje. Tražiti projekat koji pripada drugom računu i provjeriti da se ništa ne otkriva. Potom dodati dozvolu prijedloga, sačuvati jedan prijedlog i potvrditi ga u Studiju. Opozvati vezu i ponoviti isti poziv. Sačuvati sanitizovan rezultat u izvještaju. Za širu javnu distribuciju provjeriti aktuelna pravila objave, podatke o privatnosti i OAuth konfiguraciju. ZIP ove dokumentacije nije paket za predaju u katalog.</p>
+</section><section id="ch7"><h1 id="07--api-poslovi-i-pravila-pristupa">07 · API, poslovi i pravila pristupa</h1>
+<h2 id="konvencije-za-rest">Konvencije za REST</h2>
+<p>Specifikacija spec/openapi.json opisuje predloženi REST minimum za aplikacijske klijente. Web koristi posrednički backend na istom originu. On drži tokene izvan JavaScripta i prosljeđuje ovlaštene zahtjeve aplikacijskom API-ju. Desktop koristi vlastiti access token s API publikom. Autorizacijski server i MCP koriste zasebne protokole iz poglavlja 06.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Funkcija</th>
+<th>Tok i kriterij završetka</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Račun</td>
+<td>GET /me vraća samo vlastiti identitet, status i prava. Prijava, povrat, obnova i odjava prolaze kroz konfiguraciju provajdera i web posrednika.</td>
+</tr>
+<tr class="even">
+<td>Projekti</td>
+<td>GET /projects koristi neprozirni cursor. POST stvara projekat. GET /projects/{projectId} vraća trenutno stanje. PUT čuva novu reviziju samo ako se baseRevision poklapa.</td>
+</tr>
+<tr class="odd">
+<td>Slike</td>
+<td>POST /assets rezerviše privatni upload za projekat. Klijent šalje bajtove direktno na kratkotrajni odobreni URL. POST /assets/{assetId}/complete pokreće provjeru. Samo ready slika ulazi u scenu.</td>
+</tr>
+<tr class="even">
+<td>Sinhronizacija</td>
+<td>GET /changes vraća korisnikov dnevnik promjena i sljedeći cursor. Istekli cursor zahtijeva ponovnu sinhronizaciju preko liste projekata i njihovih revizija.</td>
+</tr>
+<tr class="odd">
+<td>Prijedlozi</td>
+<td>GET dohvaća detalje ili listu. POST na /decision je dozvoljen samo interaktivnom vlasniku uz provjeru revizije.</td>
+</tr>
+<tr class="even">
+<td>Izvoz</td>
+<td>POST /exports vraća 202 i jobId. GET /exports/{jobId} vraća stanje. Download tek nakon ponovne autorizacije. DELETE otkazuje posao koji nije završen.</td>
+</tr>
+<tr class="odd">
+<td>Veze</td>
+<td>GET /connections, PUT za uži izbor projekata, DELETE za opoziv. Povećanje scope-a zahtijeva novu OAuth saglasnost.</td>
+</tr>
+<tr class="even">
+<td>Operacije</td>
+<td>/health/live i /health/ready bez prikaza osjetljivih parametara. Detaljne metrike ograničiti na operativnu mrežu.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Za sve aplikacijske upise iz specifikacije koristiti Idempotency-Key. Dok je zahtjev aktivan vratiti postojeći ID posla ili jasan status da obrada traje. Čuvati rezultat barem koliko traje podržani prozor ponavljanja. Prijedlog je 24 sata za REST. Offline klijent po isteku prvo očitava stanje. MCP koristi requestId u sadržaju. Autorizacija se ponavlja i za već obrađene zahtjeve.</p>
+<h2 id="stanja-asinkronih-poslova">Stanja asinkronih poslova</h2>
+<ol type="1">
+<li><strong>queued</strong> — server potvrdi pravo, dozvoljenu veličinu, plan i konačnu reviziju.</li>
+<li><strong>running</strong> — jedan radnik zakupi posao, povremeno obnovi zakup i sprema broj gotovih slika.</li>
+<li><strong>ready</strong> — provjeriti dimenzije, očekivani broj i čitljivost arhiva. Rezultat prelazi iz privremene u privatnu pohranu. Tek tada omogućiti preuzimanje.</li>
+<li><strong>failed</strong> — razlikovati nestalu sliku, grešku fonta i privremeni problem infrastrukture. Privremene greške ograničeno ponoviti. Neispravan ulaz vratiti korisniku na ispravak.</li>
+<li><strong>cancelled</strong> ili <strong>expired</strong> — očistiti privremene fajlove. Istek linka može se riješiti novim linkom ako je artefakt još dostupan. Ako je obrisan, ponuditi novi izvoz iste revizije.</li>
+</ol>
+<p>Imenovanje izvoza može biti <code>Riva/ios/en/phone/01-sc_1.png</code>. Naziv treba normalizovati i ukloniti rezervisane znakove. Uz ZIP spremiti manifest s verzijom renderera, dimenzijama i brojem datoteka. Za velike arhive ponuditi nastavak preuzimanja i pojedinačne slike. Testirati stvarno preuzete bajtove na nezavisnom klijentu.</p>
+<h2 id="odgovori-i-oporavak">Odgovori i oporavak</h2>
+<p>Kod 400 ili 422 označiti tačno polje. Kod 401 obnoviti prijavu najviše jednom pa vratiti korisnika na njegov nacrt. 403 prikazuje dozvoljenu opciju ili traži novu dozvolu, dok privatni tuđi objekat daje 404. 409 pokreće pregled sukoba. 413 traži manju sliku ili manju seriju. 429 poštuje Retry-After. Kod 5xx prikazati ID greške i sačuvati lokalno stanje. Ponoviti samo sigurne zahtjeve ili one s nepromijenjenim ključem.</p>
+<p>Specifikacija je polazni ugovor za implementaciju. Nema pokrenutog produkcijskog API-ja. Administracija, stvarna naplata, brisanje naloga i orkestracija prijave zahtijevaju zasebne odluke i provjere prije javne isporuke.</p>
+</section><section id="ch8"><h1 id="08--sigurnost-privatnost-i-operacije">08 · Sigurnost, privatnost i operacije</h1>
+<h2 id="pristup-po-ulozi">Pristup po ulozi</h2>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Radnja</th>
+<th>Gost</th>
+<th>Aktivan vlasnik</th>
+<th>ChatGPT čitanje</th>
+<th>ChatGPT prijedlozi</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pregled javnih primjera</td>
+<td>Da</td>
+<td>Da</td>
+<td>Nije MCP alat</td>
+<td>Nije MCP alat</td>
+</tr>
+<tr class="even">
+<td>Vlastiti lokalni sadržaj</td>
+<td>Samo privremeni demo</td>
+<td>Da</td>
+<td>Ne</td>
+<td>Ne</td>
+</tr>
+<tr class="odd">
+<td>Podijeljena struktura projekta</td>
+<td>Ne</td>
+<td>Da</td>
+<td>Odabrani projekti</td>
+<td>Odabrani projekti</td>
+</tr>
+<tr class="even">
+<td>Predložiti naslove</td>
+<td>Ne</td>
+<td>Da</td>
+<td>Ne</td>
+<td>Da, u odobrenom projektu</td>
+</tr>
+<tr class="odd">
+<td>Prihvatiti ili odbiti prijedlog</td>
+<td>Ne</td>
+<td>Da</td>
+<td>Ne</td>
+<td>Ne</td>
+</tr>
+<tr class="even">
+<td>Izvoz slika</td>
+<td>Ne</td>
+<td>Prema pravima</td>
+<td>Ne</td>
+<td>Ne</td>
+</tr>
+<tr class="odd">
+<td>Upravljanje vezama i brisanjem</td>
+<td>Ne</td>
+<td>Uz ponovnu provjeru identiteta za osjetljive radnje</td>
+<td>Ne</td>
+<td>Ne</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sigurnosna-pravila-za-implementaciju">Sigurnosna pravila za implementaciju</h2>
+<ul>
+<li><strong>Web sesija.</strong> Koristiti Secure, HttpOnly kolačiće, restriktivan SameSite uz test OAuth povratka i rotaciju sesije nakon prijave. Provjeriti Origin i CSRF token za izmjene kroz preglednik. Dozvoliti samo poznate interne putanje povratka.</li>
+<li><strong>Autorizacija.</strong> Svakoj operaciji pridružiti identitet iz provjerene sesije ili tokena. ID vlasnika iz ulaza ne određuje pristup. Zahtjev za MCP resurs i zahtjev za obični REST API moraju imati odvojene publike. Pravila primijeniti i na rezultate poslova.</li>
+<li><strong>MCP.</strong> Validirati Origin ako postoji prema pravilima transporta, ograničiti veličinu i trajanje poziva, te broj zahtjeva po korisniku, vezi i alatu. Sesijski ID transporta sam ne dokazuje identitet. Prompt i sadržaj projekta tretirati kao podatke. Naslov koji sadrži instrukciju ne smije promijeniti dozvole ili pokrenuti drugi alat.</li>
+<li><strong>Fajlovi.</strong> Provjeriti stvarni format, dekodiranje, broj piksela i vlasništvo. Odbiti aktivni SVG ili ga izolovano rasterizovati. Za udaljeni izvoz ograničiti mrežni izlaz radnika i ne izvršavati sadržaj projekta. Koristiti privatne buckete i kratke potpisane linkove.</li>
+<li><strong>Tajne.</strong> Ključeve za potpisivanje i privilegovane pristupe držati u upravitelju tajni. Ne ugrađivati ih u frontend, desktop paket, aplikacijske logove, primjere ili CI izvještaje. Odvojiti tajne za razvoj, staging i produkciju.</li>
+<li><strong>Gašenje pristupa.</strong> Opoziv veze, blokada računa i promjena vlasnika odmah uklanjaju pristup. Ako se veza povuče dok se prijedlog obrađuje, spriječiti potvrdu transakcije. Kod odjave s jednog uređaja ne brisati automatski podatke drugih uređaja.</li>
+</ul>
+<h2 id="koje-podatke-dobija-chatgpt">Koje podatke dobija ChatGPT</h2>
+<p>Na ekranu pristanka prikazati račun, klijenta, nazive projekata i stvarne podatke koje alat izlaže. Za početak su to nazivi, naslovi, podnaslovi, jezik, redoslijed i revizija. Ugovor ne omogućava preuzimanje cijelih slika, lokalnih fajlova ili biblioteke fontova. Ako korisnik zalijepi tekst u ChatGPT, on napušta FrameKit po izboru korisnika. Prije stvarne integracije objaviti jasna pravila privatnosti i pregledati ih za tržišta na kojima se proizvod nudi.</p>
+<p><strong>Početni operativni prijedlozi.</strong> Link za preuzimanje traje 5 minuta, izvoz 24 sata, nepotvrđeni prijedlog 7 dana, dijagnostički logovi 14 dana. Definisati tačan rok čuvanja revizija i rezervnih kopija prije prijema stvarnih korisničkih podataka. Prijedlozi nisu ugovorena garancija, obaveza ili pravni savjet.</p>
+<h2 id="okruženja-i-isporuka">Okruženja i isporuka</h2>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Okruženje</th>
+<th>Identitet i sadržaj</th>
+<th>Objavljivanje</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Lokalno</td>
+<td>Izmišljeni računi i testni podaci. Debug prijava samo na loopback adresi.</td>
+<td>Bez indeksiranja i produkcijskih ključeva.</td>
+</tr>
+<tr class="even">
+<td>Staging</td>
+<td>Poseban OAuth klijent i testni projekti.</td>
+<td>Integracijski test s ChatGPT-om, regresija i kontrolisani potpisani desktop build.</td>
+</tr>
+<tr class="odd">
+<td>Produkcija</td>
+<td>Vlastite domene, službene licence, produkcijski identitet i privatna pohrana.</td>
+<td>Postepeno uključivanje po funkciji i kanalu.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Konfiguracijski predložak je u examples/environment.example. Prilikom starta odbiti testne domene i lokalnu autorizaciju u produkciji. Tajne injektovati na serveru. Prije izmjena baze primijeniti kompatibilna proširenja, prebaciti čitanje i pisanje pa ukloniti stara polja tek nakon isteka podrške za stare klijente.</p>
+<p><strong>CI tok.</strong> Zaključane zavisnosti → provjera tipova i licenci → unit testovi → test ugovora i izolacije računa → vizuelna regresija → izrada artefakata → skeniranje i potpisivanje na zaštićenom runneru → staging → probna instalacija → postepena isporuka. Za svako izdanje sačuvati commit, kontrolne vrijednosti, verziju sheme i minimalni podržani klijent.</p>
+<h2 id="nadzor-i-incidenti">Nadzor i incidenti</h2>
+<p>Pratiti uspjeh prijave, odbijene OAuth veze po razlogu, trajanje otvaranja projekta, broj konflikata, starost najstarijeg posla, stopu neuspjelih izvoza i udio uspješnih nadogradnji. Povezati zahtjeve pomoću trace ID-a. Ne bilježiti privatne slike ni tekst korisnika.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Problem</th>
+<th>Prva reakcija</th>
+<th>Provjera oporavka</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sumnja na pristup tuđem projektu</td>
+<td>Isključiti MCP upise i čitanje pogođenih veza, opozvati pristup, sačuvati ograničene audit događaje.</td>
+<td>Dva odvojena korisnika i svaki alat moraju proći test izolacije. Procijeniti obim i obaveze obavještavanja.</td>
+</tr>
+<tr class="even">
+<td>OAuth petlja</td>
+<td>Provjeriti issuer, callback, audience, scope i vrijeme servera. Ne labaviti validaciju.</td>
+<td>Nova prijava i opoziv rade bez otkrivanja tokena u logovima.</td>
+</tr>
+<tr class="odd">
+<td>ZIP se ne može preuzeti</td>
+<td>Provjeriti status objekta, istek linka i veličinu. Obnoviti link nakon ponovne autorizacije.</td>
+<td>Preuzeti kao korisnik, testirati CRC, otvoriti slike i uporediti manifest.</td>
+</tr>
+<tr class="even">
+<td>Neispravna migracija</td>
+<td>Zaustaviti daljnja pisanja pogođenog formata i vratiti kompatibilan build.</td>
+<td>Obnoviti kopiju u izolovanom okruženju i uporediti scene.</td>
+</tr>
+<tr class="odd">
+<td>Desktop se ruši nakon ažuriranja</td>
+<td>Pauzirati kanal i ponuditi prethodno potpisano kompatibilno izdanje.</td>
+<td>Testirati nadogradnju uz postojeći projekat i nepotvrđene izmjene.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Vježbati vraćanje baze i objektne pohrane zajedno. Predloženi interni ciljevi za pilot su gubitak najviše 15 minuta potvrđenih podataka i oporavak u četiri sata. Prihvatiti ih tek nakon mjerenja cijene i praktičnog testa obnove.</p>
+</section><section id="ch9"><h1 id="09--plan-razvoja-i-kriteriji-isporuke">09 · Plan razvoja i kriteriji isporuke</h1>
+<h2 id="prvi-radni-ciklus">Prvi radni ciklus</h2>
+<p>Ograničiti prvi prototip na jedan Riva set od pet ekrana i dva testna korisnika. Otvoriti istu scenu u webu i na Windowsu, macOS-u i Linuxu. Paralelno provjeriti da li odabrani OAuth server može provesti puni ChatGPT tok s opozivom. Ovo su dvije odluke koje najviše utiču na ostatak plana.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Faza</th>
+<th>Odgovornost</th>
+<th>Dokaz završetka</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0 · Inventar v19</td>
+<td>Tehnički voditelj i QA</td>
+<td>Pokrenut stvarni izvor, popis ovisnosti i licenci, sigurnosna kopija i referentne scene.</td>
+</tr>
+<tr class="even">
+<td>1 · Tehnički prototip</td>
+<td>Klijent i backend</td>
+<td>Jedan renderer na četiri cilja. Stvarni OAuth test s ograničenim MCP čitanjem i opozivom.</td>
+</tr>
+<tr class="odd">
+<td>2 · Zajednički editor</td>
+<td>Frontend i dizajn</td>
+<td>Izdvojene komande, Undo, prevodi, uvoz i izvoz. Usporedba Free i Pro scena.</td>
+</tr>
+<tr class="even">
+<td>3 · Račun i podaci</td>
+<td>Backend i QA</td>
+<td>Potvrđen identitet, privatni resursi, revizije, opt-in migracija, izolacija i obnova.</td>
+</tr>
+<tr class="odd">
+<td>4 · Desktop beta</td>
+<td>Desktop i QA</td>
+<td>Instalacija i ažuriranje na svakom cilju. Offline rad i oporavak iz prekida.</td>
+</tr>
+<tr class="even">
+<td>5 · ChatGPT pilot</td>
+<td>Backend i proizvod</td>
+<td>Četiri alata, dozvole po projektu, odvojeni prijedlog i odluka vlasnika. Test legitimnih i odbijenih radnji.</td>
+</tr>
+<tr class="odd">
+<td>6 · Javna isporuka</td>
+<td>Proizvod i operacije</td>
+<td>Dokumentovana podrška, stvarno dostupne funkcije na sajtu, nadzor, plan povratka i provjerene licence.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Redoslijed je prijedlog. Rok i trošak zavise od tima, dostupnosti uređaja, potpisivanja aplikacija, obima migracije i podrške identiteta. Nakon faze 1 izmjeriti koliko traje migracija jednog stvarnog seta i jednog ekrana. Procjenu skalirati tek nakon toga.</p>
+<h2 id="priprema-razvojnog-okruženja">Priprema razvojnog okruženja</h2>
+<p>Preuzeti originalni repozitorij i zaključati početni commit. Za novi kod odabrati kompatibilne podržane verzije Node.js LTS, pnpm i Electrona. Upisati verzije u konfiguraciju repozitorija i zaključati zavisnosti. Nativne SQLite module graditi za Electron ABI na svakom ciljnom sistemu. Ne koristiti lokalnu .env datoteku za produkcijske tajne.</p>
+<p>Predložene komande ispod opisuju budući ugovor scripts u korijenskom package.json. Nisu dostupne u ZIP-u dokumentacije ni u v19.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Predložena komanda</th>
+<th>Šta mora uraditi</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>pnpm dev:web</td>
+<td>Pokrenuti sajt, Studio i aplikacijski proxy prema lokalnom backendu.</td>
+</tr>
+<tr class="even">
+<td>pnpm dev:desktop</td>
+<td>Pokrenuti isti Studio kroz Electron s testnim profilom.</td>
+</tr>
+<tr class="odd">
+<td>pnpm test:contracts</td>
+<td>Provjeriti REST, MCP, verzije scena, primjere i greške ulaza.</td>
+</tr>
+<tr class="even">
+<td>pnpm test:visual</td>
+<td>Porediti referentne slike i prikazati razlike po platformi.</td>
+</tr>
+<tr class="odd">
+<td>pnpm test:auth</td>
+<td>Testirati aktivaciju, sesiju, odvajanje korisnika i opoziv.</td>
+</tr>
+<tr class="even">
+<td>pnpm build:web</td>
+<td>Napraviti javni sajt i web Studio bez razvojnih ruta.</td>
+</tr>
+<tr class="odd">
+<td>pnpm package:desktop</td>
+<td>Izraditi OS paket. Potpisivanje samo na ovlaštenom release runneru.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Za postojeći v19 polazni testovi uključuju python3 test_routes.py, python3 test_provider.py, node test_hub.cjs, node test-v5.cjs, node test-studio.cjs, node test-canvas.cjs i python3 verify.py. Provjeriti komande na stvarnom repozitoriju. Simulirani Canvas test ne zamjenjuje renderovanje na stvarnom uređaju.</p>
+<h2 id="kako-prihvatiti-izdanje">Kako prihvatiti izdanje</h2>
+<ul>
+<li>Web pregledati na 320, 390, 820, 1440 px, pri uvećanju i kroz tastaturu. Safari, Firefox i Chromium testirati odvojeno. Desktop instalirati i nadograditi na pravim ciljnim sistemima.</li>
+<li>Na sva tri OS-a provjeriti najmanje jednu lokalizaciju s dugim naslovima, dijakritiku, nedostupan font, 5 i 30 slika, offline sukob i oporavak nakon prekida.</li>
+<li>Pokrenuti matricu qa/acceptance.csv. Svaki P0 mora proći uz dokaz. Otvoreni P1 dobija odgovornu osobu i odluku o riziku prije izdanja.</li>
+<li>U ChatGPT-u provjeriti spajanje, djelomičnu saglasnost, uskraćivanje dozvole, opoziv usred rada, ponovljeni poziv i pokušaj pristupa tuđem ID-u. Ručno potvrditi da nema pristupa lokalnom projektu.</li>
+<li>Prije slanja korisnicima provjeriti potpis, hash, stvarno preuzimanje, raspakivanje i otvaranje izvoza. Landing, FAQ i Pricing moraju precizno odvajati dostupne funkcije od demonstracija.</li>
+</ul>
+<h2 id="otvorene-poslovne-odluke">Otvorene poslovne odluke</h2>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Odluka</th>
+<th>Predložena početna vrijednost</th>
+<th>Kada je potvrditi</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pristup MCP-u</td>
+<td>Svi potvrđeni korisnici uz saglasnost. Moguća kasnija kvota po planu.</td>
+<td>Prije javnog cjenovnika.</td>
+</tr>
+<tr class="even">
+<td>Sinhronizacija</td>
+<td>Isključena za postojeće lokalne projekte do izbora korisnika.</td>
+<td>Prije migracije.</td>
+</tr>
+<tr class="odd">
+<td>Linux</td>
+<td>Prvo podržati konkretan Ubuntu LTS x64.</td>
+<td>Prije objave minimalnih zahtjeva.</td>
+</tr>
+<tr class="even">
+<td>Hosting i regija</td>
+<td>Izabrati prema korisnicima, trošku izlaznog prometa i ugovorima obrade.</td>
+<td>Prije prve produkcijske slike.</td>
+</tr>
+<tr class="odd">
+<td>Plaćanje</td>
+<td>Ostaviti preview dok ne postoje obračun, obrada otkazivanja, povrati i test ponovljenih webhookova.</td>
+<td>Prije prihvatanja uplata.</td>
+</tr>
+<tr class="even">
+<td>Distribucija u ChatGPT-u</td>
+<td>Pilot u kontrolisanom radnom prostoru, zatim odluka o javnoj objavi.</td>
+<td>Nakon uspješnog OAuth testa.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="trošak-bez-izmišljenog-budžeta">Trošak bez izmišljenog budžeta</h2>
+<p>Pratiti odvojeno rad tima, hosting, bazu, aktivne korisnike identiteta, GB pohranjenih slika, GB preuzimanja, minute renderovanja, CI za tri OS-a, potpisivanje, dijagnostiku i podršku. Primjer za kapacitet je 100 korisnika × 5 projekata × 10 jedinstvenih slika × 2 MB, što daje 10 GB izvora prije kopija i izvoza. To je računski primjer. Za budžet uvesti izmjerene vrijednosti i aktuelne ponude dobavljača.</p>
+</section><section id="ch10"><h1 id="10--izvori-i-primjena">10 · Izvori i primjena</h1>
+<p>Službene reference konsultovane 30. decembra 2026. Funkcije i nazivi u ChatGPT-u, podrška za OAuth i minimalni OS zahtjevi mogu se mijenjati. Prije implementacije provjeriti aktuelna uputstva za odabrani klijent i verziju.</p>
+<ol type="1">
+<li><a href="https://www.electronjs.org/docs/latest/">Electron · Introduction</a> i <a href="https://www.electronjs.org/docs/latest/tutorial/process-model">Process Model</a> — zajednički JS kod, Chromium i granice procesa.</li>
+<li><a href="https://www.electronjs.org/docs/latest/tutorial/security">Electron · Security</a> — izolacija, sandbox, dozvole i validacija IPC poruka.</li>
+<li><a href="https://www.electronjs.org/docs/latest/tutorial/code-signing">Electron · Code signing</a> — potpisivanje paketa i notarizacija.</li>
+<li><a href="https://www.electronjs.org/docs/latest/api/safe-storage">Electron · safeStorage</a> — platforme i ograničenja sigurne pohrane.</li>
+<li><a href="https://v2.tauri.app/reference/webview-versions/">Tauri · Webview Versions</a> — razlike u platformskim prikazima.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8252">RFC 8252 · OAuth for Native Apps</a> i <a href="https://www.rfc-editor.org/rfc/rfc9700">RFC 9700 · OAuth Security Best Current Practice</a> — prijava desktopa i zaštita autorizacije.</li>
+<li><a href="https://www.electronjs.org/docs/latest/api/auto-updater">Electron · autoUpdater</a> — način ažuriranja po sistemu.</li>
+<li><a href="https://developers.openai.com/plugins/build/auth">OpenAI · Authentication</a> — OAuth, resource parametar, podržani klijenti, povratne adrese i izazovi alata.</li>
+<li><a href="https://developers.openai.com/plugins/deploy/connect-chatgpt">OpenAI · Connect and test</a> — povezivanje testnog MCP servera, radni prostor i provjera u ChatGPT-u.</li>
+<li><a href="https://modelcontextprotocol.io/specification/latest/basic/authorization">MCP · Authorization</a>, <a href="https://www.rfc-editor.org/rfc/rfc9728">RFC 9728</a> i <a href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a> — otkrivanje resursa i vezivanje tokena.</li>
+<li><a href="https://modelcontextprotocol.io/specification/latest/server/tools">MCP · Tools</a> i <a href="https://modelcontextprotocol.io/specification/latest/basic/transports">MCP · Transports</a> — ugovor alata i transport.</li>
+<li><a href="https://www.postgresql.org/docs/current/ddl-rowsecurity.html">PostgreSQL · Row Security Policies</a> — pravila po redovima i privilegovane uloge.</li>
+</ol>
+<p>Izbor stacka, nazivi alata, faze, veličine, vremenska ograničenja i način naplate su projektne preporuke. Tehnički primjeri nisu potvrda da je servis objavljen ili da je bilo koji provajder odobrio integraciju.</p>
+</section><section id="files"><h1>Tehnički prilozi</h1><p>Primjeri se koriste za dogovor i testiranje budućih ugovora. QA tabela navodi planirane testove. Preglednik može ponuditi preuzimanje pojedinih formata.</p><div class="files"><a href="spec/mcp-tools.json">spec/mcp-tools.json</a><a href="spec/openapi.json">spec/openapi.json</a><a href="spec/project.schema.json">spec/project.schema.json</a><a href="examples/environment.example">examples/environment.example</a><a href="examples/mcp.json">examples/mcp.json</a><a href="examples/project.json">examples/project.json</a><a href="examples/protected-resource.json">examples/protected-resource.json</a><a href="qa/acceptance.csv">qa/acceptance.csv</a><a href="qa/check.py">qa/check.py</a></div></section></article></main></html>

@@ -1,0 +1,17 @@
+[
+  { "kind": "Tracks", "seed": 1, "colors": ["#B0E4FF", "#5AB0FD", "#3549CC"], "scale": 100, "angle": -14, "grain": 9, "power": 78 },
+  { "kind": "Tracks", "seed": 2, "colors": ["#cdf6ff", "#0085bb", "#52ebcd"], "scale": 100, "angle": -14, "grain": 9, "power": 78 },
+  { "kind": "Tracks", "seed": 3, "colors": ["#efffb6", "#a3ce36", "#0a774f"], "scale": 94, "angle": 24, "grain": 7, "power": 88 },
+  { "kind": "Pools", "seed": 4, "colors": ["#d4fbef", "#26addb", "#52d593"], "scale": 100, "angle": 0, "grain": 13, "power": 88 },
+  { "kind": "Pools", "seed": 5, "colors": ["#fff1ed", "#fa9ab6", "#f5c280"], "scale": 98, "angle": -20, "grain": 10, "power": 84 },
+  { "kind": "Groove", "seed": 6, "colors": ["#14291d", "#93bd53", "#118d74"], "scale": 100, "angle": 15, "grain": 19, "power": 84 },
+  { "kind": "Groove", "seed": 7, "colors": ["#120e15", "#d47846", "#ffd695"], "scale": 102, "angle": -15, "grain": 12, "power": 88 },
+  { "kind": "Tracks", "seed": 8, "colors": ["#07154b", "#245dff", "#61e4fc"], "scale": 91, "angle": 18, "grain": 6, "power": 92 },
+  { "kind": "Pools", "seed": 9, "colors": ["#062b2b", "#02a482", "#c4fb9f"], "scale": 100, "angle": 23, "grain": 8, "power": 85 },
+  { "kind": "Groove", "seed": 10, "colors": ["#f8f3ea", "#c4a981", "#f8dba1"], "scale": 100, "angle": 21, "grain": 16, "power": 68 },
+  { "kind": "Tracks", "seed": 11, "colors": ["#fff2cc", "#ea5d3d", "#fcb545"], "scale": 98, "angle": -29, "grain": 13, "power": 92 },
+  { "kind": "Pools", "seed": 12, "colors": ["#fcedf3", "#e55c97", "#ffba69"], "scale": 100, "angle": -18, "grain": 9, "power": 88 },
+  { "kind": "Groove", "seed": 13, "colors": ["#181b22", "#64728c", "#c3c5d1"], "scale": 100, "angle": -11, "grain": 14, "power": 83 },
+  { "kind": "Tracks", "seed": 14, "colors": ["#170739", "#b655ff", "#364df8"], "scale": 96, "angle": -35, "grain": 3, "power": 92 },
+  { "kind": "Groove", "seed": 15, "colors": ["#3a0b14", "#f0444e", "#ff9247"], "scale": 100, "angle": 15, "grain": 11, "power": 88 }
+]

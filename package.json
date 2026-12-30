@@ -1,0 +1,24 @@
+{
+  "name": "framekit",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.9"
+  },
+  "scripts": {
+    "dev:web": "PATH=\"/opt/homebrew/opt/node/bin:$PATH\" pnpm --parallel --filter @framekit/server --filter @framekit/studio --filter @framekit/site dev",
+    "dev:desktop": "PATH=\"/opt/homebrew/opt/node/bin:$PATH\" FRAMEKIT_DESKTOP_URL=http://127.0.0.1:5173/account/ pnpm --filter @framekit/desktop dev",
+    "test:contracts": "python3 docs/qa/check.py && PATH=\"/opt/homebrew/opt/node/bin:$PATH\" pnpm exec vitest run packages/contracts packages/domain",
+    "test:references:update": "PATH=\"/opt/homebrew/opt/node/bin:$PATH\" node packages/renderer/scripts/update-references.mjs",
+    "test:visual": "PATH=\"/opt/homebrew/opt/node/bin:$PATH\" pnpm exec vitest run packages/renderer/src/visual.test.ts",
+    "test:auth": "PATH=\"/opt/homebrew/opt/node/bin:$PATH\" pnpm exec vitest run apps/server/src/auth.test.ts",
+    "build:web": "PATH=\"/opt/homebrew/opt/node/bin:$PATH\" pnpm --filter @framekit/studio build && pnpm --filter @framekit/site build",
+    "package:desktop": "PATH=\"/opt/homebrew/opt/node/bin:$PATH\" pnpm --filter @framekit/desktop package",
+    "postinstall": "PATH=\"/opt/homebrew/opt/node/bin:$PATH\" node scripts/ensure-electron-binary.mjs"
+  }
+}

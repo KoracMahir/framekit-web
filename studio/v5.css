@@ -1,0 +1,71 @@
+#panel .pickTile{max-height:48px;flex-wrap:nowrap;white-space:nowrap}
+#panel canvas.pickCanvas{height:34px!important}
+#panel .angleDial{touch-action:none;border-radius:50%;background:repeating-conic-gradient(#d7e6dd 0 1deg,white 1deg 15deg)}
+#panel .guideWord{width:95px;height:48px;overflow:hidden;font-size:14px;text-decoration:underline dashed #4a8364}
+#panel .pickRow{flex:none}
+#panel .pickRow input{width:80px}
+.runSegments{display:flex;min-width:90px}
+body .runSegments button.pickTile{min-width:5px;border-radius:0;padding:0;min-height:22px}
+.pickDetail{width:110px!important;height:40px!important;object-fit:contain}
+.pickFit{width:52px;height:84px;background:repeating-linear-gradient(45deg,#ddd,#ddd 3px,#fff 3px,#fff 7px)}
+.projectFilm{touch-action:pan-y;flex-wrap:wrap}
+.selectedPreview{outline:2px solid #137252!important;outline-offset:1px}
+.projectFilm .pickCanvas,.miniGroup .pickCanvas,.lensGrid .pickRow .pickCanvas,#vBatch .pickCanvas,.syncKey~.pickRow .pickCanvas{height:43px!important}
+.deviceOutline,.devIcon{border:2px solid #243631;border-radius:6px;padding:2px}
+.devIcon{width:24px;height:38px;display:grid;place-items:center}
+.devIcon.Tablet{width:32px}
+.devIcon.landscape{transform:rotate(90deg)}
+.patternSwatch{width:54px;border-radius:5px}
+.patterns{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}
+#workBody .pickTile{max-width:90px}
+#workBody .pickTile .patternSwatch:not(:only-child){width:22px;height:43px;object-fit:cover}
+#workBody .gradDial{width:100%;max-width:100%;touch-action:none;text-shadow:0 0 3px white}
+.textureLoupe{max-width:100%;cursor:crosshair}
+#vBatch{display:block}
+.pickRow .pickTile>.pickCanvas+.pickCanvas{max-width:42px}
+.fkTree .pickCanvas,.atDropCells button canvas.pickCanvas,.localeCell .pickRow .pickCanvas{height:40px!important}
+.atDropCells .destTile{display:flex;align-items:center;gap:5px;height:auto}
+.freeSlot{border-style:dashed!important}
+.freeSlot canvas{opacity:.45}
+.choosing .freeSlot{outline:2px solid #00805c}
+.ledgerTile img{cursor:pointer}
+#atMap .mapMark{position:absolute;pointer-events:none;font:9px Inter;color:#154737;background:#35967140;overflow:hidden}
+#atMap i{z-index:2}
+.atBar .pickRow{flex:none;max-width:220px}
+.atBar .pickCanvas{height:38px!important}
+.atBar .pickTile{padding:2px!important;min-width:38px}
+.atCard.fitGlow{outline:3px solid #ff6633}
+.atBar .pickRow .pickTile:has(.pickCaption){width:46px}
+#atPop .pickRow{flex-wrap:wrap}
+#atPop .pickRow .pickCanvas{height:92px!important}
+#atPop .atProof:has(.pickRow){display:block}
+body dialog .pickRow .pickTile{height:auto}
+.pickTile>.pickCaption{min-width:0}
+body .pickRow[hidden],.artScope[hidden]{display:none!important}
+@media(max-width:540px){.pickRow .pickTile:has(.pickCaption){width:88px}.pickCanvas{height:62px!important}}
+#editRows article:not(.invalid) .conflictPick{display:none}
+#editRows .conflictPick{position:relative;z-index:1}
+#panel .guideWord{white-space:normal;overflow-wrap:anywhere;background:linear-gradient(transparent 91%,#50a790 91%) repeat-y}
+#panel .guideWord.nearSub{border-bottom:3px solid #f7622a}
+#panel .leadingHandle{writing-mode:vertical-lr;height:42px;width:24px}
+.atBlank.ghostBoard{background-image:linear-gradient(#173f3710 1px,transparent 1px),linear-gradient(90deg,#173f3710 1px,transparent 1px);background-size:92px 124px}
+.fkSwitch .pickRow{flex:1 1 184px}
+.fkSwitch .pickCanvas{height:52px!important}
+#workBody .pickRow .pickTile{min-width:56px}
+#workBody .patterns .pickTile{max-width:100%;width:100%}
+#atPop button:has(.pickCanvas){max-width:100%}
+dialog .atFilm[hidden]{display:none}
+#panel .pickRow .guideWord{max-width:110px}
+.screenSimulation{display:flex;width:46px;gap:2px;overflow:hidden;border:2px solid #315949;padding:4px;border-radius:6px}
+.screenSimulation.wide{width:76px}
+.screenSimulation .pickCanvas{flex:none;height:41px!important}
+.shopBadge svg{height:25px;width:25px}
+#panel .guideWord{touch-action:none;cursor:move}
+.textureLoupe{touch-action:none}
+.savedSketch{display:grid;gap:2px;max-height:56px;overflow:hidden}.savedSketch i{height:7px}
+.ghostCards{opacity:.25;filter:grayscale(1)}
+.cropThumb{display:block;position:relative;height:82px;overflow:hidden;margin:auto}
+.cropThumb.fitLand{height:36px}
+.cropThumb img.pickFit{width:100%;height:100%}
+.focusImage b{box-shadow:0 0 0 600px #06122380}
+#atPop .pickRow button.pickTile{white-space:normal}
