@@ -1,0 +1,218 @@
+"""Optional PostgreSQL persistence for production (sessions, accounts, settings, projects)."""
+import json
+import os
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+_SCHEMA = (Path(__file__).resolve().parent / 'infra' / 'coolify' / 'schema.sql').read_text()
+
+
+def _utcnow():
+    return datetime.now(timezone.utc)
+
+
+class Store:
+    def __init__(self, url):
+        import psycopg
+        self._connect = lambda: psycopg.connect(url, autocommit=True)
+
+    @contextmanager
+    def _cursor(self):
+        with self._connect() as conn, conn.cursor() as cur:
+            yield cur
+
+    def migrate(self):
+        with self._cursor() as cur:
+            cur.execute(_SCHEMA)
+
+    def upsert_account(self, identity):
+        aid = identity['id']
+        email = identity['email']
+        subject = identity.get('supabase_subject') or aid
+        now = _utcnow()
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO accounts (id, supabase_subject, email, last_login_at)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (id) DO UPDATE SET
+                  email = EXCLUDED.email,
+                  updated_at = now(),
+                  last_login_at = EXCLUDED.last_login_at
+                """,
+                (aid, subject, email, now),
+            )
+            cur.execute(
+                """
+                INSERT INTO user_profiles (account_id) VALUES (%s)
+                ON CONFLICT (account_id) DO NOTHING
+                """,
+                (aid,),
+            )
+
+    def session_get(self, sid):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT a.id, a.email FROM server_sessions s
+                JOIN accounts a ON a.id = s.account_id
+                WHERE s.sid = %s AND s.expires_at > now()
+                """,
+                (sid,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {'id': row[0], 'email': row[1]}
+
+    def session_put(self, sid, identity, expires_at):
+        with self._cursor() as cur:
+            cur.execute('DELETE FROM server_sessions WHERE sid = %s', (sid,))
+            cur.execute(
+                """
+                INSERT INTO server_sessions (sid, account_id, expires_at)
+                VALUES (%s, %s, %s)
+                """,
+                (sid, identity['id'], datetime.fromtimestamp(expires_at, timezone.utc)),
+            )
+
+    def session_delete(self, sid):
+        with self._cursor() as cur:
+            cur.execute('DELETE FROM server_sessions WHERE sid = %s', (sid,))
+
+    def session_purge_expired(self):
+        with self._cursor() as cur:
+            cur.execute('DELETE FROM server_sessions WHERE expires_at <= now()')
+
+    def public_settings(self):
+        with self._cursor() as cur:
+            cur.execute(
+                'SELECT key, value FROM app_settings WHERE is_public = true ORDER BY key'
+            )
+            return {k: v for k, v in cur.fetchall()}
+
+    def profile_get(self, account_id):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT a.email, p.display_name, p.locale, p.preferences
+                FROM accounts a
+                LEFT JOIN user_profiles p ON p.account_id = a.id
+                WHERE a.id = %s
+                """,
+                (account_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {
+                'id': account_id,
+                'email': row[0],
+                'display_name': row[1],
+                'locale': row[2] or 'en',
+                'preferences': row[3] or {},
+            }
+
+    def profile_patch(self, account_id, display_name=None, locale=None, preferences=None):
+        with self._cursor() as cur:
+            if display_name is not None:
+                cur.execute(
+                    'UPDATE user_profiles SET display_name = %s, updated_at = now() WHERE account_id = %s',
+                    (display_name, account_id),
+                )
+            if locale is not None:
+                cur.execute(
+                    'UPDATE user_profiles SET locale = %s, updated_at = now() WHERE account_id = %s',
+                    (locale, account_id),
+                )
+            if preferences is not None:
+                cur.execute(
+                    'UPDATE user_profiles SET preferences = %s::jsonb, updated_at = now() WHERE account_id = %s',
+                    (json.dumps(preferences), account_id),
+                )
+
+    def projects_list(self, owner_id):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, title, head_revision, updated_at
+                FROM projects
+                WHERE owner_id = %s AND archived_at IS NULL
+                ORDER BY updated_at DESC
+                """,
+                (owner_id,),
+            )
+            return [
+                {
+                    'id': r[0],
+                    'title': r[1],
+                    'head_revision': r[2],
+                    'updated_at': r[3].isoformat() if r[3] else None,
+                }
+                for r in cur.fetchall()
+            ]
+
+    def project_save(self, owner_id, project_id, title, document=None, revision=None):
+        with self._cursor() as cur:
+            cur.execute(
+                'SELECT 1 FROM projects WHERE id = %s AND owner_id = %s',
+                (project_id, owner_id),
+            )
+            if cur.fetchone():
+                sets, vals = ['title = %s'], [title]
+                if document is not None:
+                    sets.append('document = %s::jsonb')
+                    vals.append(json.dumps(document))
+                if revision is not None:
+                    sets.append('head_revision = %s')
+                    vals.append(revision)
+                sets.append('updated_at = now()')
+                vals.extend([project_id, owner_id])
+                cur.execute(
+                    f"UPDATE projects SET {', '.join(sets)} WHERE id = %s AND owner_id = %s",
+                    vals,
+                )
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO projects (id, owner_id, title, document, head_revision)
+                    VALUES (%s, %s, %s, %s::jsonb, %s)
+                    """,
+                    (
+                        project_id,
+                        owner_id,
+                        title,
+                        json.dumps(document) if document is not None else None,
+                        revision or 0,
+                    ),
+                )
+
+    def project_get(self, owner_id, project_id):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT title, head_revision, document, updated_at
+                FROM projects WHERE id = %s AND owner_id = %s AND archived_at IS NULL
+                """,
+                (project_id, owner_id),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {
+                'id': project_id,
+                'title': row[0],
+                'head_revision': row[1],
+                'document': row[2],
+                'updated_at': row[3].isoformat() if row[3] else None,
+            }
+
+
+def open_store():
+    url = os.getenv('DATABASE_URL', '').strip()
+    if not url:
+        return None
+    store = Store(url)
+    store.migrate()
+    return store

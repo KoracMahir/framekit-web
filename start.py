@@ -38,6 +38,18 @@ class Gateway:
         self.cookie='fkLocal' if local else '__Host-fk'
         self.db={}
         self.lock=RLock()
+        self.store=None
+        if not local and os.getenv('DATABASE_URL','').strip():
+            from store import open_store
+            self.store=open_store()
+
+    def _session_user(self,sid,now):
+        if not sid:return None
+        if self.store:
+            self.store.session_purge_expired()
+            return self.store.session_get(sid)
+        entry=self.db.get(('session',sid))
+        return entry[1] if entry and entry[0]>now else None
 
     def provider(self,path,payload):
         req=Request(self.api+'/auth/v1/'+path,json.dumps(payload).encode(),{'apikey':self.key,'Content-Type':'application/json'})
@@ -65,33 +77,83 @@ class Gateway:
             headers.append(('Location',url))
             return reply('','303 See Other')
         def api(**obj):return reply(json.dumps(obj),mime='application/json')
-        if e.get('HTTP_HOST')!=self.host:return reply('Invalid host','400 Bad Request')
         def failure(status,message):
-            if path in METHODS or method=='POST' or path.startswith('/account/') and '.' not in path:
+            if path in METHODS or method=='POST' or path.startswith('/account/') and '.' not in path or path.startswith('/api/'):
                 return reply(json.dumps(dict(error=message)),status,'application/json')
             if status.startswith('404') and 'text/html' in e.get('HTTP_ACCEPT',''):
                 return reply('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found · FrameKit</title><style>body{margin:12vh 8vw;font:18px system-ui;background:#faf9f5;color:#171c1b}a{display:inline-block;padding:14px 18px;border-radius:12px;background:#156551;color:white;text-decoration:none}</style><strong>FrameKit / 404</strong><h1>Page not found</h1><p>Check the address or return to your workspace.</p><a href="/">Home</a> <a href="/studio/">Open Studio</a></html>',status,'text/html; charset=utf-8')
             return reply(message,status)
+        if e.get('HTTP_HOST')!=self.host:return reply('Invalid host','400 Bad Request')
+        user=self._session_user(token(),now)
+        if path=='/api/site-config' and method in ('GET','HEAD'):
+            cfg=self.store.public_settings() if self.store else {}
+            return api(settings=cfg)
+        if path=='/api/me' and method in ('GET','HEAD'):
+            if not user:return failure('401 Unauthorized','Sign in required.')
+            profile=self.store.profile_get(user['id']) if self.store else user
+            return api(user=profile)
+        if path=='/api/me' and method=='PATCH':
+            if not user:return failure('401 Unauthorized','Sign in required.')
+            if not self.store:return failure('503 Service Unavailable','Profile storage is not configured.')
+            if e.get('CONTENT_TYPE','').split(';')[0].strip().lower()!='application/json':return failure('400 Bad Request','Invalid request.')
+            try:
+                length=int(e.get('CONTENT_LENGTH') or 0)
+                if not 0<length<=4096:raise ValueError()
+                body=json.loads(e['wsgi.input'].read(length))
+                if not isinstance(body,dict):raise ValueError()
+            except (ValueError,RecursionError):return failure('400 Bad Request','Invalid request.')
+            self.store.profile_patch(user['id'],body.get('display_name'),body.get('locale'),body.get('preferences'))
+            return api(user=self.store.profile_get(user['id']))
+        if path=='/api/projects' and method=='GET':
+            if not user:return failure('401 Unauthorized','Sign in required.')
+            if not self.store:return api(projects=[])
+            return api(projects=self.store.projects_list(user['id']))
+        if path=='/api/projects' and method=='POST':
+            if not user:return failure('401 Unauthorized','Sign in required.')
+            if not self.store:return failure('503 Service Unavailable','Project storage is not configured.')
+            if e.get('HTTP_ORIGIN')!=self.origin or e.get('CONTENT_TYPE','').split(';')[0].strip().lower()!='application/json':return failure('403 Forbidden','Request rejected.')
+            try:
+                length=int(e.get('CONTENT_LENGTH') or 0)
+                if not 0<length<=65536:raise ValueError()
+                body=json.loads(e['wsgi.input'].read(length))
+                if not isinstance(body,dict):raise ValueError()
+                title=str(body.get('title') or 'Untitled')[:200]
+                pid=str(body.get('id') or secrets.token_urlsafe(16))[:64]
+            except (ValueError,RecursionError):return failure('400 Bad Request','Invalid request.')
+            self.store.project_save(user['id'],pid,title,body.get('document'),body.get('revision'))
+            return api(project=self.store.project_get(user['id'],pid))
+        if path.startswith('/api/projects/') and path.count('/')==3:
+            pid=path.split('/')[-1]
+            if method in ('GET','HEAD'):
+                if not user:return failure('401 Unauthorized','Sign in required.')
+                if not self.store:return failure('404 Not Found','Not found.')
+                project=self.store.project_get(user['id'],pid)
+                return api(project=project) if project else failure('404 Not Found','Not found.')
+        if path.startswith('/api/'):return failure('404 Not Found','Not found.')
         allowed=METHODS.get(path,'GET, HEAD')
         if method not in allowed.split(', '):
             headers.append(('Allow',allowed))
             return failure('405 Method Not Allowed','Method not allowed.')
         with self.lock:
             for key in [k for k,v in self.db.items() if v[0]<=now]:del self.db[key]
-            user=self.db.get(('session',token()),(0,None))[1]
         if path=='/account/session':
             return api(user=user,local=self.local)
         def finish(auth,dest):
             account=auth['user']
             if not isinstance(account,dict):raise ValueError()
             if not account.get('email_confirmed_at') or not account.get('id') or not account.get('email'):raise ValueError()
-            identity={'id':hashlib.sha256((('local' if self.local else self.api)+account['id']).encode()).hexdigest(),'email':account['email']}
+            identity={'id':hashlib.sha256((('local' if self.local else self.api)+account['id']).encode()).hexdigest(),'email':account['email'],'supabase_subject':account['id']}
             ttl=min(3600,int(auth['expires_in']))
             if ttl<1:raise ValueError()
             sid=secrets.token_urlsafe(32)
+            expires=now+ttl
             with self.lock:
                 self.db.pop(('session',token()),None)
-                self.db[('session',sid)]=(now+ttl,identity)
+            if self.store:
+                self.store.upsert_account(identity)
+                self.store.session_put(sid,identity,expires)
+            else:
+                with self.lock:self.db[('session',sid)]=(expires,identity)
             cookie('',sid,ttl)
             cookie('-flow','',0)
             return redirect(dest) if method=='GET' else api(next=dest)
@@ -112,8 +174,10 @@ class Gateway:
                 if not isinstance(obj,dict) or not all(isinstance(v,str) for v in obj.values()):raise ValueError()
             except (ValueError,RecursionError):return failure('400 Bad Request','Invalid request.')
             if path=='/account/logout':
+                sid=token()
+                if self.store and sid:self.store.session_delete(sid)
                 with self.lock:
-                    self.db.pop(('session',token()),None)
+                    self.db.pop(('session',sid),None)
                     for t in ('google','email'):self.db.pop((t,token('-flow')),None)
                 cookie('','',0);cookie('-flow','',0)
                 return api(ok=True)

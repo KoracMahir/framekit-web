@@ -21,8 +21,21 @@ Set in Coolify (secrets manager). Do **not** commit values.
 | `FRAMEKIT_ORIGIN` | `https://framekit.us` — must match public URL (HTTPS, no trailing slash) |
 | `SUPABASE_URL` | `https://YOUR_PROJECT.supabase.co` |
 | `SUPABASE_PUBLISHABLE_KEY` | Supabase publishable (anon) key |
+| `DATABASE_URL` | PostgreSQL connection string (Coolify **framekit-postgres** internal URL). Optional locally; in production enables accounts, sessions, `app_settings`, and server-side projects. |
 
 Production auth uses **Supabase Auth OTP** (`start.py` → `/auth/v1/otp`). See [AUTH.md](../../AUTH.md).
+
+### PostgreSQL on Coolify
+
+Create (or use) a **standalone PostgreSQL** resource in the FrameKit project on the same APPS destination as the web app. Set `DATABASE_URL` on the application from the database’s **internal** connection string. On first boot, `start.py` applies `infra/coolify/schema.sql`.
+
+**HTTP APIs (when `DATABASE_URL` is set):**
+
+- `GET /api/site-config` — public copy (e.g. `landing_tagline`, `support_email`)
+- `GET|PATCH /api/me` — profile (`display_name`, `locale`, `preferences`) after sign-in
+- `GET|POST /api/projects`, `GET /api/projects/{id}` — server-side project metadata/JSON (Studio still uses IndexedDB until wired)
+
+Supabase remains the identity provider; Postgres stores FrameKit accounts (hashed id), sessions, and product data.
 
 ## Resend (email codes)
 

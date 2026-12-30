@@ -301,3 +301,8 @@ if(document.documentElement.dataset.catalog && window.top===window.self){
  links.innerHTML='<a href="../hub.html">All views ↗</a><a href="../system/index.html">Design system ↗</a>'
  $('.intro .actions').after(links)
 }
+fetch('/api/site-config').then(r=>r.ok?r.json():null).then(d=>{
+ const line=d?.settings?.landing_tagline
+ const intro=document.querySelector('.hero .intro > p')
+ if(line&&intro)intro.textContent=line
+}).catch(()=>{})
