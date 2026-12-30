@@ -30,7 +30,7 @@ class Gateway:
         self.deliver=deliver or (lambda email,code:print('LOCAL ONLY',email,code,flush=True))
         self.host=urlsplit(self.origin).netloc
         self.api=os.getenv('SUPABASE_URL','').rstrip('/')
-        self.key=os.getenv('SUPABASE_PUBLISHABLE_KEY','')
+        self.key=os.getenv('SUPABASE_PUBLISHABLE_KEY','') or os.getenv('SUPABASE_ANON_KEY','')
         if local:
             if not re.fullmatch(r'http://127\.0\.0\.1:\d+',self.origin):raise ValueError('Local mode requires loopback')
         elif not (re.fullmatch(r'https://[a-z0-9.-]+(?::\d+)?',self.origin) and re.fullmatch(r'https://[a-z0-9.-]+',self.api) and self.key):
@@ -40,8 +40,11 @@ class Gateway:
         self.lock=RLock()
         self.store=None
         if not local and os.getenv('DATABASE_URL','').strip():
-            from store import open_store
-            self.store=open_store()
+            try:
+                from store import open_store
+                self.store=open_store()
+            except Exception:
+                self.store=None
 
     def _session_user(self,sid,now):
         if not sid:return None

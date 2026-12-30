@@ -214,5 +214,8 @@ def open_store():
     if not url:
         return None
     store = Store(url)
-    store.migrate()
+    try:
+        store.migrate()
+    except OSError as exc:
+        raise OSError('database unavailable') from exc
     return store
