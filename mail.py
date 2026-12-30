@@ -26,7 +26,11 @@ def _send_http(to_email, code, key, sender):
     req = Request(
         'https://api.resend.com/emails',
         payload,
-        {'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
+        {
+            'Authorization': f'Bearer {key}',
+            'Content-Type': 'application/json',
+            'User-Agent': 'FrameKit/1.0 (+https://framekit.us)',
+        },
     )
     try:
         with urlopen(req, timeout=20) as resp:
@@ -77,11 +81,9 @@ def send_login_code(to_email, code):
         _send_smtp(to_email, code, key, sender)
         return
     try:
-        _send_smtp(to_email, code, key, sender)
-    except OSError as smtp_err:
+        _send_http(to_email, code, key, sender)
+    except OSError as http_err:
         try:
-            _send_http(to_email, code, key, sender)
-        except OSError as http_err:
-            raise OSError(
-                f'smtp: {smtp_err}; http: {http_err}'
-            ) from http_err
+            _send_smtp(to_email, code, key, sender)
+        except OSError as smtp_err:
+            raise OSError(f'http: {http_err}; smtp: {smtp_err}') from smtp_err
