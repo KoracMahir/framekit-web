@@ -31,20 +31,28 @@ class Gateway:
         self.host=urlsplit(self.origin).netloc
         self.api=os.getenv('SUPABASE_URL','').rstrip('/')
         self.key=os.getenv('SUPABASE_PUBLISHABLE_KEY','') or os.getenv('SUPABASE_ANON_KEY','')
+        self.pg_auth=False
         if local:
             if not re.fullmatch(r'http://127\.0\.0\.1:\d+',self.origin):raise ValueError('Local mode requires loopback')
-        elif not (re.fullmatch(r'https://[a-z0-9.-]+(?::\d+)?',self.origin) and re.fullmatch(r'https://[a-z0-9.-]+',self.api) and self.key):
-            raise RuntimeError('Set FRAMEKIT_ORIGIN, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. For development use python3 start.py --local')
+        elif not re.fullmatch(r'https://[a-z0-9.-]+(?::\d+)?',self.origin):
+            raise RuntimeError('Set FRAMEKIT_ORIGIN=https://your.domain For development use python3 start.py --local')
+        elif os.getenv('DATABASE_URL','').strip():
+            from store import open_store
+            self.store=open_store()
+            if not self.store:
+                raise RuntimeError('DATABASE_URL is set but PostgreSQL is not reachable.')
+            self.pg_auth=True
+        elif self.api and self.key and re.fullmatch(r'https://[a-z0-9.-]+',self.api):
+            self.pg_auth=False
+        else:
+            raise RuntimeError('Set DATABASE_URL for production auth, or use python3 start.py --local')
         self.cookie='fkLocal' if local else '__Host-fk'
         self.db={}
         self.lock=RLock()
-        self.store=None
-        if not local and os.getenv('DATABASE_URL','').strip():
-            try:
-                from store import open_store
-                self.store=open_store()
-            except Exception:
-                self.store=None
+        if local:
+            self.store=None
+        elif not self.pg_auth:
+            self.store=None
 
     def _session_user(self,sid,now):
         if not sid:return None
@@ -145,7 +153,9 @@ class Gateway:
             account=auth['user']
             if not isinstance(account,dict):raise ValueError()
             if not account.get('email_confirmed_at') or not account.get('id') or not account.get('email'):raise ValueError()
-            identity={'id':hashlib.sha256((('local' if self.local else self.api)+account['id']).encode()).hexdigest(),'email':account['email'],'supabase_subject':account['id']}
+            subject=account['id']
+            scope='local' if self.local else ('pg' if self.pg_auth else self.api)
+            identity={'id':hashlib.sha256((scope+subject).encode()).hexdigest(),'email':account['email'],'supabase_subject':subject}
             ttl=min(3600,int(auth['expires_in']))
             if ttl<1:raise ValueError()
             sid=secrets.token_urlsafe(32)
@@ -185,7 +195,8 @@ class Gateway:
                 cookie('','',0);cookie('-flow','',0)
                 return api(ok=True)
             dest=target(obj.get('next',''))
-            if path=='/account/google' and self.local:return failure('503 Service Unavailable','Use an email code in local mode.')
+            if path=='/account/google' and (self.local or self.pg_auth):
+                return failure('503 Service Unavailable','Use an email code to sign in.')
             if path=='/account/google':
                 verifier=secrets.token_urlsafe(48)
                 challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
@@ -205,17 +216,47 @@ class Gateway:
                         return api(error=f'Please wait {delay} seconds before requesting another code.')
                     self.db[ip]=(count[0],count[1]+1)
                     self.db[('sent',email)]=(now+60,)
-                code=f'{secrets.randbelow(1000000):06d}' if self.local else None
+                code=f'{secrets.randbelow(1000000):06d}'
                 try:
-                    if self.local:self.deliver(email,code)
-                    else:self.provider('otp',{'email':email,'create_user':True})
+                    if self.local:
+                        self.deliver(email,code)
+                    elif self.pg_auth:
+                        from mail import send_login_code
+                        send_login_code(email,code)
+                    else:
+                        self.provider('otp',{'email':email,'create_user':True})
+                        code=None
                 except (ValueError,OSError):return api(error='Could not send a code. Please try again later.')
                 nonce=secrets.token_urlsafe(32)
-                with self.lock:self.db[('email',nonce)]=(now+600,email,code,dest,5)
+                if self.pg_auth:
+                    from datetime import datetime, timezone
+                    exp=datetime.fromtimestamp(now+600,timezone.utc)
+                    self.store.otp_put(nonce,email,hashlib.sha256(code.encode()).hexdigest(),dest,exp)
+                else:
+                    with self.lock:self.db[('email',nonce)]=(now+600,email,code,dest,5)
                 cookie('-flow',nonce,600)
                 return api(sent=True)
             if path=='/account/verify':
-                key=('email',token('-flow'))
+                flow_nonce=token('-flow')
+                if self.pg_auth:
+                    flow=self.store.otp_get(flow_nonce)
+                    if not flow:return api(error='Request a new code to continue.',restart=True)
+                    code=obj.get('code','')
+                    try:
+                        if not re.fullmatch('[0-9]{6}',code):raise ValueError()
+                        if not secrets.compare_digest(hashlib.sha256(code.encode()).hexdigest(),flow['code_hash']):
+                            raise ValueError()
+                        self.store.otp_delete(flow_nonce)
+                        auth={'user':dict(email=flow['email'],id=flow['email'],email_confirmed_at=True),'expires_in':3600}
+                        return finish(auth,flow['dest'])
+                    except (KeyError,OSError,ValueError,TypeError,OverflowError):
+                        left=flow['attempts']-1
+                        if left>0:
+                            self.store.otp_set_attempts(flow_nonce,left)
+                        else:
+                            self.store.otp_delete(flow_nonce)
+                        return api(error='Invalid or expired code.' if left>0 else 'Request a new code to continue.',restart=left<=0)
+                key=('email',flow_nonce)
                 with self.lock:flow=self.db.pop(key,None)
                 if not flow:return api(error='Request a new code to continue.',restart=True)
                 code=obj.get('code','')

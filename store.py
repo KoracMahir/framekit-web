@@ -84,6 +84,49 @@ class Store:
     def session_purge_expired(self):
         with self._cursor() as cur:
             cur.execute('DELETE FROM server_sessions WHERE expires_at <= now()')
+            cur.execute('DELETE FROM auth_otp_flows WHERE expires_at <= now()')
+
+    def otp_put(self, nonce, email, code_hash, dest, expires_at, attempts=5):
+        with self._cursor() as cur:
+            cur.execute('DELETE FROM auth_otp_flows WHERE email = %s', (email,))
+            cur.execute(
+                """
+                INSERT INTO auth_otp_flows (nonce, email, code_hash, dest, attempts, expires_at)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                """,
+                (nonce, email, code_hash, dest, attempts, expires_at),
+            )
+
+    def otp_get(self, nonce):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT email, code_hash, dest, attempts, expires_at FROM auth_otp_flows
+                WHERE nonce = %s AND expires_at > now()
+                """,
+                (nonce,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {
+                'email': row[0],
+                'code_hash': row[1],
+                'dest': row[2],
+                'attempts': row[3],
+                'expires_at': row[4],
+            }
+
+    def otp_delete(self, nonce):
+        with self._cursor() as cur:
+            cur.execute('DELETE FROM auth_otp_flows WHERE nonce = %s', (nonce,))
+
+    def otp_set_attempts(self, nonce, attempts):
+        with self._cursor() as cur:
+            cur.execute(
+                'UPDATE auth_otp_flows SET attempts = %s WHERE nonce = %s',
+                (attempts, nonce),
+            )
 
     def public_settings(self):
         with self._cursor() as cur:
@@ -216,6 +259,6 @@ def open_store():
     store = Store(url)
     try:
         store.migrate()
-    except OSError as exc:
+    except Exception as exc:
         raise OSError('database unavailable') from exc
     return store

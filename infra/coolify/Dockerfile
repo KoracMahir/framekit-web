@@ -6,7 +6,7 @@ WORKDIR /app
 
 RUN pip install --no-cache-dir gunicorn==23.0.0 "psycopg[binary]==3.2.3"
 
-COPY start.py store.py .
+COPY start.py store.py mail.py .
 COPY infra/coolify/schema.sql infra/coolify/schema.sql
 COPY index.html .
 COPY landing ./landing
@@ -23,5 +23,5 @@ COPY README.md AI-RULES.md ./
 ENV PORT=8000
 EXPOSE 8000
 
-# FRAMEKIT_ORIGIN, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY required (see AUTH.md)
+# FRAMEKIT_ORIGIN, DATABASE_URL required; RESEND_API_KEY + MAIL_FROM for email OTP (see infra/coolify/README.md)
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "8", "start:production()"]

@@ -19,11 +19,13 @@ Set in Coolify (secrets manager). Do **not** commit values.
 | Variable | Example / notes |
 |----------|------------------|
 | `FRAMEKIT_ORIGIN` | `https://framekit.us` — must match public URL (HTTPS, no trailing slash) |
-| `SUPABASE_URL` | `https://YOUR_PROJECT.supabase.co` |
-| `SUPABASE_PUBLISHABLE_KEY` | Supabase publishable (anon) key |
-| `DATABASE_URL` | PostgreSQL connection string (Coolify **framekit-postgres** internal URL). Optional locally; in production enables accounts, sessions, `app_settings`, and server-side projects. |
+| `DATABASE_URL` | PostgreSQL connection string (Coolify **framekit-postgres** internal URL). **Required** for production auth + data. |
+| `RESEND_API_KEY` | Resend API key (Coolify secret). Required to **send** email sign-in codes. |
+| `MAIL_FROM` | e.g. `FrameKit <hello@framekit.us>` (must match Resend-verified domain) |
 
-Production auth uses **Supabase Auth OTP** (`start.py` → `/auth/v1/otp`). See [AUTH.md](../../AUTH.md).
+Production auth is **PostgreSQL + email OTP** (codes in `auth_otp_flows`, sessions in `server_sessions`). No Supabase bill. Google SSO is off in this mode; use email codes.
+
+Optional legacy: `SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY` only if you **omit** `DATABASE_URL` (not recommended).
 
 ### PostgreSQL on Coolify
 
@@ -35,23 +37,9 @@ Create (or use) a **standalone PostgreSQL** resource in the FrameKit project on 
 - `GET|PATCH /api/me` — profile (`display_name`, `locale`, `preferences`) after sign-in
 - `GET|POST /api/projects`, `GET /api/projects/{id}` — server-side project metadata/JSON (Studio still uses IndexedDB until wired)
 
-Supabase remains the identity provider; Postgres stores FrameKit accounts (hashed id), sessions, and product data.
-
 ## Resend (email codes)
 
-Resend is **not** read by `start.py` directly. Configure **Supabase → Authentication → SMTP**:
-
-- Host: `smtp.resend.com`
-- Port: `465` or `587`
-- Username: `resend`
-- Password: your Resend API key (paste in Supabase only, or Coolify if you inject via sidecar — prefer Supabase UI)
-
-In the Supabase **Magic Link / OTP** email template, include `{{ .Token }}` for the six-digit code.
-
-Also in Supabase:
-
-- **Site URL**: `https://framekit.us`
-- **Redirect URLs**: `https://framekit.us/account/callback`
+Set `RESEND_API_KEY` and `MAIL_FROM` on the Coolify application. Verify `framekit.us` in Resend (DNS records you added on Namecheap).
 
 ## DNS (Namecheap → Coolify server)
 

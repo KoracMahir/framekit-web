@@ -44,6 +44,18 @@ CREATE TABLE IF NOT EXISTS projects (
 
 CREATE INDEX IF NOT EXISTS projects_owner_idx ON projects (owner_id) WHERE archived_at IS NULL;
 
+CREATE TABLE IF NOT EXISTS auth_otp_flows (
+  nonce TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  dest TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 5,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS auth_otp_flows_expires_idx ON auth_otp_flows (expires_at);
+
 INSERT INTO app_settings (key, value, is_public) VALUES
   ('product_name', '"FrameKit"'::jsonb, true),
   ('support_email', '"hello@framekit.us"'::jsonb, true),
