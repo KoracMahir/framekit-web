@@ -21,8 +21,11 @@ const Plans = (() => {
       body: JSON.stringify({ interval }),
     });
     const data = await res.json();
-    if (data.checkout_url) location.assign(data.checkout_url);
-    else toast(data.error || "Checkout is unavailable. Try again later.");
+    if (data.checkout_url) {
+      if (data.hosted)
+        toast("Use the same email as your FrameKit account on the Creem checkout page.");
+      location.assign(data.checkout_url);
+    } else toast(data.error || "Checkout is unavailable. Try again later.");
   }
   function live() {
     return (

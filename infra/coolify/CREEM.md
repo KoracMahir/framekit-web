@@ -2,6 +2,15 @@
 
 Production billing uses [Creem](https://creem.io) for subscriptions, PostgreSQL for entitlements, and Resend for lifecycle email (`active-*` template after `subscription.paid`).
 
+## FrameKit store (test mode via Creem MCP)
+
+| Plan | Product id |
+|------|------------|
+| Pro monthly ($9) | `prod_2tL60fxadUs7DssnZ7EURZ` |
+| Pro yearly ($84) | `prod_zkWuDZu9mbtcXYXR1oYGR` |
+
+Webhook endpoint (test): `wh_test_6jRItm3D9sm7q3ZV4xpZ15` → `https://framekit.us` (delivery path: `/api/webhooks/creem` or `/webhooks/creem`).
+
 ## 1. Products in Creem
 
 Create two **recurring** products (test mode first):

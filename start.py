@@ -231,14 +231,14 @@ class Gateway:
             return reply(message,status)
         if e.get('HTTP_HOST')!=self.host:return reply('Invalid host','400 Bad Request')
         user=self._session_user(token(),now)
-        if path=='/api/webhooks/creem' and method=='POST':
+        if path in ('/api/webhooks/creem','/webhooks/creem') and method=='POST':
             return self._creem_webhook(e,reply,failure)
         if path=='/api/billing/status' and method in ('GET','HEAD'):
             if not user:return failure('401 Unauthorized','Sign in required.')
             if not self.store:return api(plan='free',pro=False,active=False,billing_ready=False)
             import creem
             st=self.store.billing_status(user['id'])
-            st['billing_ready']=bool(creem.configured())
+            st['billing_ready']=bool(creem.billing_ui_ready())
             return api(**st)
         if path=='/api/billing/checkout' and method=='POST':
             if not user:return failure('401 Unauthorized','Sign in required.')
@@ -253,8 +253,6 @@ class Gateway:
             except (ValueError,RecursionError):
                 return failure('400 Bad Request','Invalid request.')
             import creem
-            if not creem.configured():
-                return failure('503 Service Unavailable','Billing is not configured yet.')
             profile=self.store.profile_get(user['id'])
             if not profile or not profile.get('email'):
                 return failure('400 Bad Request','Account email is missing.')
@@ -262,16 +260,19 @@ class Gateway:
                 product_id=creem.product_id_for_interval(body.get('interval','monthly'))
                 success=body.get('return_url') or (self.origin+'/studio/index.html?billing=success')
                 if not success.startswith(self.origin+'/'):success=self.origin+'/studio/index.html?billing=success'
-                url=creem.create_checkout(
-                    product_id=product_id,
-                    success_url=success,
-                    customer_email=profile['email'],
-                    metadata={'account_id':user['id'],'referenceId':user['id']},
-                )
+                if creem.configured():
+                    url=creem.create_checkout(
+                        product_id=product_id,
+                        success_url=success,
+                        customer_email=profile['email'],
+                        metadata={'account_id':user['id'],'referenceId':user['id']},
+                    )
+                else:
+                    url=creem.product_checkout_url(product_id)
             except OSError as err:
                 print('billing checkout failed:', str(err)[:240], flush=True)
                 return api(error='Could not start checkout. Try again later.')
-            return api(checkout_url=url)
+            return api(checkout_url=url,hosted=not creem.configured())
         if path=='/api/site-config' and method in ('GET','HEAD'):
             cfg=self.store.public_settings() if self.store else {}
             return api(settings=cfg)
@@ -325,7 +326,7 @@ class Gateway:
             for key in [k for k,v in self.db.items() if v[0]<=now]:del self.db[key]
         if path=='/account/session':
             import creem
-            billing={'ready':bool(self.pg_auth and creem.configured()),'pro':False,'plan':'free'}
+            billing={'ready':bool(self.pg_auth and creem.billing_ui_ready()),'pro':False,'plan':'free'}
             if user and self.store:
                 st=self.store.billing_status(user['id'])
                 billing['pro']=st.get('pro',False)

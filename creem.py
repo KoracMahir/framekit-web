@@ -15,6 +15,19 @@ def configured():
     return bool(os.getenv('CREEM_API_KEY', '').strip())
 
 
+def billing_ui_ready():
+    return configured() or products_configured()
+
+
+def store_mode():
+    return (os.getenv('CREEM_STORE_MODE') or 'test').strip().lower()
+
+
+def product_checkout_url(product_id):
+    """Hosted product page when Checkout API is unavailable (metadata via payer email)."""
+    return f'https://creem.io/{store_mode()}/product/{product_id}'
+
+
 def _api_key():
     key = os.getenv('CREEM_API_KEY', '').strip()
     if not key:
@@ -54,6 +67,21 @@ def create_checkout(*, product_id, success_url, customer_email, metadata, reques
     if not url:
         raise OSError('checkout_url missing')
     return url
+
+
+def checkout_url_for_product(product_id, **checkout_kwargs):
+    if configured():
+        return create_checkout(**checkout_kwargs)
+    return product_checkout_url(product_id)
+
+
+def products_configured():
+    try:
+        product_id_for_interval('monthly')
+        product_id_for_interval('yearly')
+        return True
+    except OSError:
+        return False
 
 
 def product_id_for_interval(interval):
