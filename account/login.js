@@ -124,7 +124,7 @@ request("/account/session")
     if(typeof data.local!=='boolean')throw Error()
     local = data.local;
     ready = true;
-    if(local){
+    if(local||data.google===false){
       get("google").hidden = true;
       document.querySelector(".line").hidden = true;
     }

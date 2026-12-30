@@ -148,7 +148,7 @@ class Gateway:
         with self.lock:
             for key in [k for k,v in self.db.items() if v[0]<=now]:del self.db[key]
         if path=='/account/session':
-            return api(user=user,local=self.local)
+            return api(user=user,local=self.local,google=not self.local and not self.pg_auth)
         def finish(auth,dest):
             account=auth['user']
             if not isinstance(account,dict):raise ValueError()
@@ -221,6 +221,8 @@ class Gateway:
                     if self.local:
                         self.deliver(email,code)
                     elif self.pg_auth:
+                        if not os.getenv('RESEND_API_KEY','').strip():
+                            return api(error='Sign-in email is not configured on the server yet. Please try again later.')
                         from mail import send_login_code
                         send_login_code(email,code)
                     else:
