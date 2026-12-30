@@ -44,6 +44,10 @@ Set `RESEND_API_KEY` and `MAIL_FROM` on the Coolify application. Verify `frameki
 
 Sign-in messages use HTML templates in `infra/email/` (language `en` or `bs`, design `studio`, `night`, or `minimal`). The server picks language from the account profile (`user_profiles.locale`), the sign-in request (`locale`), or `Accept-Language`. Design comes from profile `preferences.emailStyle` or Studio `fkMailPrefs` (`email_style` on `/account/send`).
 
+## Creem (Pro subscriptions)
+
+See [CREEM.md](CREEM.md). Set `CREEM_API_KEY`, `CREEM_WEBHOOK_SECRET`, `CREEM_PRODUCT_MONTHLY`, and `CREEM_PRODUCT_YEARLY` on the application. Webhook URL: `https://framekit.us/api/webhooks/creem`.
+
 ## DNS (Namecheap → Coolify server)
 
 Until `framekit.us` resolves, HTTPS will not issue.

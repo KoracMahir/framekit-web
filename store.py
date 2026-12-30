@@ -268,6 +268,90 @@ class Store:
                 'updated_at': row[3].isoformat() if row[3] else None,
             }
 
+    def account_id_for_email(self, email):
+        with self._cursor() as cur:
+            cur.execute('SELECT id FROM accounts WHERE lower(email) = lower(%s)', (email,))
+            row = cur.fetchone()
+            return row[0] if row else None
+
+    def billing_status(self, account_id):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT plan, active, current_period_end, creem_subscription_id
+                FROM billing_entitlements WHERE account_id = %s
+                """,
+                (account_id,),
+            )
+            row = cur.fetchone()
+            if not row or not row[1]:
+                return {'plan': 'free', 'pro': False, 'active': False}
+            end = row[2]
+            return {
+                'plan': row[0] or 'pro',
+                'pro': True,
+                'active': True,
+                'current_period_end': end.isoformat() if end else None,
+                'subscription_id': row[3],
+            }
+
+    def billing_upsert_pro(
+        self,
+        account_id,
+        *,
+        subscription_id,
+        customer_id=None,
+        product_id=None,
+        period_end=None,
+    ):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO billing_entitlements (
+                  account_id, plan, active, creem_subscription_id,
+                  creem_customer_id, creem_product_id, current_period_end, updated_at
+                ) VALUES (%s, 'pro', true, %s, %s, %s, %s, now())
+                ON CONFLICT (account_id) DO UPDATE SET
+                  plan = 'pro',
+                  active = true,
+                  creem_subscription_id = EXCLUDED.creem_subscription_id,
+                  creem_customer_id = COALESCE(EXCLUDED.creem_customer_id, billing_entitlements.creem_customer_id),
+                  creem_product_id = COALESCE(EXCLUDED.creem_product_id, billing_entitlements.creem_product_id),
+                  current_period_end = COALESCE(EXCLUDED.current_period_end, billing_entitlements.current_period_end),
+                  updated_at = now()
+                """,
+                (account_id, subscription_id, customer_id, product_id, period_end),
+            )
+
+    def billing_revoke(self, account_id):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO billing_entitlements (account_id, plan, active, updated_at)
+                VALUES (%s, 'free', false, now())
+                ON CONFLICT (account_id) DO UPDATE SET
+                  plan = 'free',
+                  active = false,
+                  updated_at = now()
+                """,
+                (account_id,),
+            )
+
+    def billing_event_seen(self, event_id):
+        with self._cursor() as cur:
+            cur.execute('SELECT 1 FROM billing_webhook_events WHERE event_id = %s', (event_id,))
+            return cur.fetchone() is not None
+
+    def billing_event_mark(self, event_id, event_type):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO billing_webhook_events (event_id, event_type)
+                VALUES (%s, %s) ON CONFLICT (event_id) DO NOTHING
+                """,
+                (event_id, event_type),
+            )
+
 
 def open_store():
     url = os.getenv('DATABASE_URL', '').strip()

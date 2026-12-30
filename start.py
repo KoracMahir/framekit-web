@@ -1,5 +1,6 @@
 """FrameKit WSGI application. Local preview: python3 start.py --local"""
 import base64, hashlib, json, mimetypes, os, re, secrets, sys, time
+from datetime import datetime, timezone
 from http.cookies import SimpleCookie, CookieError
 from pathlib import Path
 from threading import RLock
@@ -100,6 +101,106 @@ class Gateway:
         req=Request(self.api+'/auth/v1/'+path,json.dumps(payload).encode(),{'apikey':self.key,'Content-Type':'application/json'})
         with urlopen(req,timeout=10) as r:return json.load(r)
 
+    @staticmethod
+    def _parse_creem_time(val):
+        if val is None or val == '':
+            return None
+        if isinstance(val, (int, float)):
+            sec = val / 1000 if val > 1e12 else val
+            return datetime.fromtimestamp(sec, timezone.utc)
+        text = str(val).replace('Z', '+00:00')
+        return datetime.fromisoformat(text)
+
+    def _billing_account_id(self, obj):
+        if not isinstance(obj, dict):
+            return None
+        meta = obj.get('metadata') or {}
+        aid = meta.get('account_id') or meta.get('referenceId')
+        if aid:
+            return aid
+        cust = obj.get('customer') or {}
+        email = cust.get('email')
+        if email and self.store:
+            return self.store.account_id_for_email(email)
+        return None
+
+    def _apply_creem_event(self, event):
+        import creem
+
+        if not self.store or not creem.configured():
+            return
+        eid = event.get('id')
+        et = event.get('eventType') or ''
+        if not eid or self.store.billing_event_seen(eid):
+            return
+        obj = event.get('object') or {}
+        grant = et in ('subscription.paid', 'subscription.active')
+        revoke = et in ('subscription.canceled', 'subscription.expired', 'subscription.unpaid')
+        if grant:
+            aid = self._billing_account_id(obj)
+            if aid:
+                prod = obj.get('product') or {}
+                cust = obj.get('customer') or {}
+                self.store.billing_upsert_pro(
+                    aid,
+                    subscription_id=obj.get('id'),
+                    customer_id=cust.get('id'),
+                    product_id=prod.get('id'),
+                    period_end=self._parse_creem_time(obj.get('current_period_end_date')),
+                )
+                if et == 'subscription.paid':
+                    prof = self.store.profile_get(aid)
+                    if prof and prof.get('email'):
+                        prefs = prof.get('preferences') or {}
+                        lang = prof.get('locale') or 'en'
+                        style = prefs.get('emailStyle') or prefs.get('email_style') or 'studio'
+                        try:
+                            from mail import send_transactional
+
+                            send_transactional(
+                                prof['email'],
+                                'active',
+                                lang=lang,
+                                style=style,
+                                plan='Pro',
+                                action_url=self.origin + '/studio/index.html',
+                            )
+                        except Exception as err:
+                            print('billing active email failed:', type(err).__name__, str(err)[:200], flush=True)
+        elif revoke:
+            aid = self._billing_account_id(obj)
+            if aid:
+                self.store.billing_revoke(aid)
+        self.store.billing_event_mark(eid, et)
+
+    def _creem_webhook(self, e, reply, failure):
+        import creem
+
+        if not self.store:
+            return failure('503 Service Unavailable', 'Database is not configured.')
+        if not os.getenv('CREEM_WEBHOOK_SECRET', '').strip():
+            return failure('503 Service Unavailable', 'Webhooks are not configured.')
+        try:
+            length = int(e.get('CONTENT_LENGTH') or 0)
+            if not 0 < length <= 262144:
+                raise ValueError()
+            raw = e['wsgi.input'].read(length)
+        except ValueError:
+            return failure('400 Bad Request', 'Invalid request.')
+        sig = e.get('HTTP_CREEM_SIGNATURE', '')
+        if not creem.verify_webhook(raw, sig):
+            return failure('401 Unauthorized', 'Invalid signature.')
+        try:
+            event = json.loads(raw)
+        except json.JSONDecodeError:
+            return failure('400 Bad Request', 'Invalid JSON.')
+        try:
+            self._apply_creem_event(event)
+        except Exception as err:
+            print('creem webhook failed:', type(err).__name__, str(err)[:240], flush=True)
+            return failure('500 Internal Server Error', 'Webhook handler failed.')
+        return reply(json.dumps({'ok': True}), mime='application/json')
+
     def __call__(self,e,start_response):
         path=e['PATH_INFO']
         query=e.get('QUERY_STRING','')
@@ -130,6 +231,47 @@ class Gateway:
             return reply(message,status)
         if e.get('HTTP_HOST')!=self.host:return reply('Invalid host','400 Bad Request')
         user=self._session_user(token(),now)
+        if path=='/api/webhooks/creem' and method=='POST':
+            return self._creem_webhook(e,reply,failure)
+        if path=='/api/billing/status' and method in ('GET','HEAD'):
+            if not user:return failure('401 Unauthorized','Sign in required.')
+            if not self.store:return api(plan='free',pro=False,active=False,billing_ready=False)
+            import creem
+            st=self.store.billing_status(user['id'])
+            st['billing_ready']=bool(creem.configured())
+            return api(**st)
+        if path=='/api/billing/checkout' and method=='POST':
+            if not user:return failure('401 Unauthorized','Sign in required.')
+            if not self.store:return failure('503 Service Unavailable','Billing storage is not configured.')
+            if e.get('HTTP_ORIGIN')!=self.origin or e.get('CONTENT_TYPE','').split(';')[0].strip().lower()!='application/json':
+                return failure('403 Forbidden','Request rejected.')
+            try:
+                length=int(e.get('CONTENT_LENGTH') or 0)
+                if not 0<length<=4096:raise ValueError()
+                body=json.loads(e['wsgi.input'].read(length))
+                if not isinstance(body,dict):raise ValueError()
+            except (ValueError,RecursionError):
+                return failure('400 Bad Request','Invalid request.')
+            import creem
+            if not creem.configured():
+                return failure('503 Service Unavailable','Billing is not configured yet.')
+            profile=self.store.profile_get(user['id'])
+            if not profile or not profile.get('email'):
+                return failure('400 Bad Request','Account email is missing.')
+            try:
+                product_id=creem.product_id_for_interval(body.get('interval','monthly'))
+                success=body.get('return_url') or (self.origin+'/studio/index.html?billing=success')
+                if not success.startswith(self.origin+'/'):success=self.origin+'/studio/index.html?billing=success'
+                url=creem.create_checkout(
+                    product_id=product_id,
+                    success_url=success,
+                    customer_email=profile['email'],
+                    metadata={'account_id':user['id'],'referenceId':user['id']},
+                )
+            except OSError as err:
+                print('billing checkout failed:', str(err)[:240], flush=True)
+                return api(error='Could not start checkout. Try again later.')
+            return api(checkout_url=url)
         if path=='/api/site-config' and method in ('GET','HEAD'):
             cfg=self.store.public_settings() if self.store else {}
             return api(settings=cfg)
@@ -182,8 +324,15 @@ class Gateway:
         with self.lock:
             for key in [k for k,v in self.db.items() if v[0]<=now]:del self.db[key]
         if path=='/account/session':
+            import creem
+            billing={'ready':bool(self.pg_auth and creem.configured()),'pro':False,'plan':'free'}
+            if user and self.store:
+                st=self.store.billing_status(user['id'])
+                billing['pro']=st.get('pro',False)
+                billing['plan']=st.get('plan','free')
             return api(user=user,local=self.local,google=not self.local and not self.pg_auth,
-                       mail_ready=bool(self.pg_auth and os.getenv('RESEND_API_KEY','').strip()))
+                       mail_ready=bool(self.pg_auth and os.getenv('RESEND_API_KEY','').strip()),
+                       billing=billing)
         def finish(auth,dest,flow_meta=None):
             account=auth['user']
             if not isinstance(account,dict):raise ValueError()

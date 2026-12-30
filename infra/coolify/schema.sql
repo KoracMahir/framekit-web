@@ -59,6 +59,25 @@ CREATE INDEX IF NOT EXISTS auth_otp_flows_expires_idx ON auth_otp_flows (expires
 
 ALTER TABLE auth_otp_flows ADD COLUMN IF NOT EXISTS meta JSONB NOT NULL DEFAULT '{}'::jsonb;
 
+CREATE TABLE IF NOT EXISTS billing_entitlements (
+  account_id TEXT PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,
+  plan TEXT NOT NULL DEFAULT 'free',
+  active BOOLEAN NOT NULL DEFAULT false,
+  creem_subscription_id TEXT,
+  creem_customer_id TEXT,
+  creem_product_id TEXT,
+  current_period_end TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS billing_entitlements_active_idx ON billing_entitlements (active) WHERE active = true;
+
+CREATE TABLE IF NOT EXISTS billing_webhook_events (
+  event_id TEXT PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 INSERT INTO app_settings (key, value, is_public) VALUES
   ('product_name', '"FrameKit"'::jsonb, true),
   ('support_email', '"hello@framekit.us"'::jsonb, true),

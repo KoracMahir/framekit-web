@@ -1,9 +1,29 @@
-// Preview only. The local flag is neither an entitlement nor a billing record.
 const Plans = (() => {
   let preview = false;
+  let entitled = false;
+  let billingReady = false;
   try {
     preview = sessionStorage.getItem("fkProPreview:"+document.documentElement.dataset.member) === "on";
   } catch {}
+  async function refreshBilling() {
+    try {
+      const data = await fetch("/account/session", { cache: "no-store" }).then((r) =>
+        r.json(),
+      );
+      if (data?.billing?.pro) entitled = true;
+      billingReady = !!data?.billing?.ready;
+    } catch {}
+  }
+  async function startCheckout(interval) {
+    const res = await fetch("/api/billing/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ interval }),
+    });
+    const data = await res.json();
+    if (data.checkout_url) location.assign(data.checkout_url);
+    else toast(data.error || "Checkout is unavailable. Try again later.");
+  }
   function live() {
     return (
       window.top === window.self &&
@@ -21,12 +41,22 @@ const Plans = (() => {
   function label() {
     return (
       '<span aria-hidden="true">✦</span><span>' +
-      (preview ? "Pro demo" : "Try Pro") +
+      (entitled ? "Pro" : preview ? "Pro demo" : "Try Pro") +
       "</span>"
     );
   }
   function mount() {
     if (!live()) return;
+    refreshBilling().then(() => {
+      if ($("#planEntry")) $("#planEntry").innerHTML = label();
+    });
+    if (new URLSearchParams(location.search).get("billing") === "success") {
+      history.replaceState(null, "", location.pathname);
+      refreshBilling().then(() => {
+        if ($("#planEntry")) $("#planEntry").innerHTML = label();
+        toast(entitled ? "Pro is active on your account." : "Payment received. Pro may take a minute to unlock.");
+      });
+    }
     const b = document.createElement("button");
     b.id = "planEntry";
     b.innerHTML = label();
@@ -114,23 +144,29 @@ const Plans = (() => {
     modal(
       "Design collections",
       '<div id="studioEd"></div><div class="tierInfo"><span>' +
-        (preview
-          ? "Pro demo active in this tab"
-          : "Free · Individual PNGs &nbsp; / &nbsp; Pro · Signature sets and ZIP") +
+        (entitled
+          ? "Pro active on your account"
+          : preview
+            ? "Pro demo active in this tab"
+            : "Free · Individual PNGs &nbsp; / &nbsp; Pro · Signature sets and ZIP") +
         '</span><button id="comparePlans">' +
-        (preview ? "End demo" : "Explore Pro ↗") +
+        (entitled ? "Manage billing" : preview ? "End demo" : "Explore Pro ↗") +
         "</button></div>",
       "editionDialog",
     );
     Compare.mount($("#studioEd"), k, pro, create, restyle);
     $("#comparePlans").onclick = () => {
+      if (entitled) {
+        offer(false, true);
+        return;
+      }
       if (preview) {
         set(false);
         browse(k, false);
       } else offer();
     };
   }
-  function offer(back = false) {
+  function offer(back = false, manage = false) {
     const choice = back && $("#scope") ? inspectChoice() : null;
     function returnToWork() {
       dlg.close();
@@ -139,8 +175,13 @@ const Plans = (() => {
         act("export");
       }
     }
+    const paid = entitled
+      ? '<p>Your subscription is active. Cancel or change plan in the Creem customer area linked from your payment email.</p><button class="primary wide" id="stay">Back to Studio</button>'
+      : billingReady
+        ? '<button class="primary wide" id="subMonthly">Subscribe · $9 / month</button><button class="wide" id="subYearly">Subscribe · $84 / year</button><button class="wide outline" id="trial">Try Pro demo in this tab</button><button class="wide" id="stay">Stay on Free</button><small>Payments are handled by Creem. Projects stay in this browser.</small>'
+        : '<button class="primary wide" id="trial">Try Pro in this tab</button><button class="wide" id="stay">Stay on Free</button><small>Billing is not configured on the server yet. Use the demo to explore Pro export.</small>';
     modal(
-      "FrameKit Pro",
+      manage ? "Your Pro plan" : "FrameKit Pro",
       '<div class="upgradeView"><div class="sampleStrip">' +
         [0, 1, 2]
           .map(
@@ -152,21 +193,25 @@ const Plans = (() => {
               '">',
           )
           .join("") +
-        '</div><h3>Export the whole set.</h3><p>Use signature designs and package every screen, language and store in one ZIP.</p><div class="priceRow"><b>$9 / month</b><span>or $84 / year</span></div><button class="primary wide" id="trial">Try Pro in this tab</button><button class="wide" id="stay">Stay on Free</button><small>Demo only. No payment or subscription. Your projects stay in this browser.</small></div>',
+        '</div><h3>Export the whole set.</h3><p>Use signature designs and package every screen, language and store in one ZIP.</p><div class="priceRow"><b>$9 / month</b><span>or $84 / year</span></div>' +
+        paid +
+        "</div>",
       "planDialog",
     );
-    $("#trial").onclick = () => {
+    $("#subMonthly")?.addEventListener("click", () => startCheckout("monthly"));
+    $("#subYearly")?.addEventListener("click", () => startCheckout("yearly"));
+    $("#trial")?.addEventListener("click", () => {
       set(true);
       returnToWork();
       toast("Pro demo active · No charge");
-    };
+    });
     $("#stay").onclick = () => {
-      if (choice && !p.proEdition) choice.splice(0, 3, 1, p.lang, p.os);
+      if (choice && !p.proEdition && !entitled) choice.splice(0, 3, 1, p.lang, p.os);
       returnToWork();
     };
   }
   function blocked(n) {
-    return live() && !preview && (p.proEdition || n > 1);
+    return live() && !preview && !entitled && (p.proEdition || n > 1);
   }
   return { mount, resume, browse, offer, blocked };
 })();

@@ -6,7 +6,7 @@ WORKDIR /app
 
 RUN pip install --no-cache-dir gunicorn==23.0.0 "psycopg[binary]==3.2.3"
 
-COPY start.py store.py mail.py mail_templates.py .
+COPY start.py store.py mail.py mail_templates.py creem.py .
 COPY infra/coolify/schema.sql infra/coolify/schema.sql
 COPY infra/email infra/email
 COPY index.html .
