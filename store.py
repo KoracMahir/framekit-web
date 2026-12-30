@@ -353,6 +353,208 @@ class Store:
             )
 
 
+    def mcp_token_create(self, account_id):
+        import hashlib
+        import secrets
+
+        raw = 'fk_mcp_' + secrets.token_urlsafe(32)
+        digest = hashlib.sha256(raw.encode()).hexdigest()
+        tid = secrets.token_urlsafe(12)
+        prefix = raw[:14]
+        with self._cursor() as cur:
+            cur.execute(
+                'UPDATE mcp_tokens SET revoked_at = now() WHERE account_id = %s AND revoked_at IS NULL',
+                (account_id,),
+            )
+            cur.execute(
+                """
+                INSERT INTO mcp_tokens (id, account_id, token_hash, prefix)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (tid, account_id, digest, prefix),
+            )
+        return raw, {'id': tid, 'prefix': prefix}
+
+    def mcp_token_lookup(self, raw):
+        import hashlib
+
+        digest = hashlib.sha256(raw.encode()).hexdigest()
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, account_id, prefix FROM mcp_tokens
+                WHERE token_hash = %s AND revoked_at IS NULL
+                """,
+                (digest,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            cur.execute('UPDATE mcp_tokens SET last_used_at = now() WHERE id = %s', (row[0],))
+            return {'id': row[0], 'account_id': row[1], 'prefix': row[2]}
+
+    def mcp_token_list(self, account_id):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, prefix, created_at FROM mcp_tokens
+                WHERE account_id = %s AND revoked_at IS NULL
+                ORDER BY created_at DESC
+                """,
+                (account_id,),
+            )
+            return [
+                {'id': r[0], 'prefix': r[1], 'created_at': r[2].isoformat() if r[2] else None}
+                for r in cur.fetchall()
+            ]
+
+    def mcp_token_revoke_all(self, account_id):
+        with self._cursor() as cur:
+            cur.execute(
+                'UPDATE mcp_tokens SET revoked_at = now() WHERE account_id = %s AND revoked_at IS NULL',
+                (account_id,),
+            )
+
+    def mcp_asset_put(self, account_id, kind, mime, data, width=None, height=None):
+        import secrets
+
+        aid = secrets.token_urlsafe(16)
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO mcp_assets (id, account_id, kind, mime, width, height, bytes)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                """,
+                (aid, account_id, kind, mime, width, height, data),
+            )
+        return aid
+
+    def mcp_asset_get(self, account_id, asset_id):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, kind, mime, width, height, bytes
+                FROM mcp_assets WHERE id = %s AND account_id = %s
+                """,
+                (asset_id, account_id),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {
+                'id': row[0],
+                'kind': row[1],
+                'mime': row[2],
+                'width': row[3],
+                'height': row[4],
+                'bytes': bytes(row[5]),
+            }
+
+    def mcp_set_put(self, account_id, title, document, project_id=None):
+        import secrets
+
+        sid = secrets.token_urlsafe(12)
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO mcp_sets (id, account_id, project_id, title, document)
+                VALUES (%s, %s, %s, %s, %s::jsonb)
+                """,
+                (sid, account_id, project_id, title, json.dumps(document)),
+            )
+        return {'id': sid, 'title': title, 'document': document, 'project_id': project_id}
+
+    def mcp_set_get(self, account_id, set_id):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, title, document, project_id, created_at
+                FROM mcp_sets WHERE id = %s AND account_id = %s
+                """,
+                (set_id, account_id),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {
+                'id': row[0],
+                'title': row[1],
+                'document': row[2],
+                'project_id': row[3],
+                'created_at': row[4].isoformat() if row[4] else None,
+            }
+
+    def mcp_set_update_document(self, account_id, set_id, document):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                UPDATE mcp_sets SET document = %s::jsonb
+                WHERE id = %s AND account_id = %s
+                """,
+                (json.dumps(document), set_id, account_id),
+            )
+            if cur.rowcount < 1:
+                return None
+        return self.mcp_set_get(account_id, set_id)
+
+    def mcp_set_list(self, account_id):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, title, project_id, created_at
+                FROM mcp_sets WHERE account_id = %s
+                ORDER BY created_at DESC LIMIT 40
+                """,
+                (account_id,),
+            )
+            return [
+                {
+                    'id': r[0],
+                    'title': r[1],
+                    'project_id': r[2],
+                    'created_at': r[3].isoformat() if r[3] else None,
+                }
+                for r in cur.fetchall()
+            ]
+
+    def mcp_plan_put(self, account_id, plan_id, document):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO mcp_plans (id, account_id, document)
+                VALUES (%s, %s, %s::jsonb)
+                ON CONFLICT (id) DO UPDATE SET document = EXCLUDED.document, updated_at = now()
+                """,
+                (plan_id, account_id, json.dumps(document)),
+            )
+        return {'id': plan_id, 'account_id': account_id, 'document': document}
+
+    def mcp_plan_get(self, account_id, plan_id):
+        with self._cursor() as cur:
+            cur.execute(
+                'SELECT document FROM mcp_plans WHERE id = %s AND account_id = %s',
+                (plan_id, account_id),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            doc = row[0]
+            return {'id': plan_id, 'account_id': account_id, 'document': doc}
+
+    def mcp_plan_save(self, account_id, plan_id, document):
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                UPDATE mcp_plans SET document = %s::jsonb, updated_at = now()
+                WHERE id = %s AND account_id = %s
+                """,
+                (json.dumps(document), plan_id, account_id),
+            )
+            if cur.rowcount < 1:
+                return None
+        return {'id': plan_id, 'account_id': account_id, 'document': document}
+
+
 def open_store():
     url = os.getenv('DATABASE_URL', '').strip()
     if not url:

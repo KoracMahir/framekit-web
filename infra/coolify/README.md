@@ -46,7 +46,7 @@ Sign-in messages use HTML templates in `infra/email/` (language `en` or `bs`, de
 
 ## Creem (Pro subscriptions)
 
-See [CREEM.md](CREEM.md). Set `CREEM_API_KEY`, `CREEM_WEBHOOK_SECRET`, `CREEM_PRODUCT_MONTHLY`, and `CREEM_PRODUCT_YEARLY` on the application. Webhook URL: `https://framekit.us/api/webhooks/creem`.
+See [CREEM.md](CREEM.md). Set `CREEM_API_KEY`, `CREEM_WEBHOOK_SECRET`, `CREEM_PRODUCT_MONTHLY`, and `CREEM_PRODUCT_YEARLY` on the application. Webhook URL: `https://framekit.us/api/webhooks/creem`. MCP (`POST /mcp`) requires an active Pro entitlement.
 
 ## DNS (Namecheap → Coolify server)
 

@@ -77,6 +77,8 @@ class Gateway:
             self.store=None
         elif not self.pg_auth:
             self.store=None
+        from mcp_memory import MemoryMcp
+        self.mcp_memory=MemoryMcp()
 
     def _accept_lang(self, header):
         if not header:
@@ -242,6 +244,8 @@ class Gateway:
             return reply(message,status)
         if e.get('HTTP_HOST')!=self.host:return reply('Invalid host','400 Bad Request')
         user=self._session_user(token(),now)
+        mcp_reply=self._mcp_routes(e,path,method,user,headers,reply,failure,api)
+        if mcp_reply is not None:return mcp_reply
         if path in ('/api/webhooks/creem','/webhooks/creem') and method=='POST':
             return self._creem_webhook(e,reply,failure)
         if path=='/api/billing/status' and method in ('GET','HEAD'):
@@ -524,6 +528,86 @@ class Gateway:
         if f.suffix=='.html' and user:
             content=content.replace(b'<html ',b'<html data-member="'+user['id'].encode()+b'" ',1)
         return reply(content,mime=mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
+
+    def _mcp_routes(self,e,path,method,user,headers,reply,failure,api):
+        from mcp_http import MAX_BODY, McpApp, cors_headers, payment_payload
+        mcp=McpApp(self)
+        def with_cors():
+            headers.extend(cors_headers())
+        if path in ('/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp') and method in ('GET','HEAD','OPTIONS'):
+            with_cors()
+            if method=='OPTIONS':return reply('','204 No Content')
+            return api(resource=self.origin+'/mcp',authorization_servers=[],bearer_methods_supported=['header'],resource_documentation=self.origin+'/guides/mcp.html')
+        if path=='/mcp' and method=='OPTIONS':
+            with_cors()
+            return reply('','204 No Content')
+        if path=='/mcp' and method in ('GET','HEAD'):
+            with_cors()
+            headers.append(('WWW-Authenticate','Bearer realm="framekit-mcp"'))
+            return reply(json.dumps({'error':'invalid_token','setup':self.origin+'/guides/mcp.html'}), '401 Unauthorized','application/json')
+        if path=='/mcp' and method=='POST':
+            with_cors()
+            account=mcp.account_from_bearer(e.get('HTTP_AUTHORIZATION',''))
+            if not account:
+                headers.append(('WWW-Authenticate','Bearer realm="framekit-mcp"'))
+                headers.append(('Cache-Control','no-store'))
+                return reply(json.dumps({'error':'invalid_token'}), '401 Unauthorized','application/json')
+            try:
+                length=int(e.get('CONTENT_LENGTH') or 0)
+                if not 0<length<=MAX_BODY:raise ValueError()
+                body=json.loads(e['wsgi.input'].read(length))
+                if not isinstance(body,dict):raise ValueError()
+            except (ValueError,RecursionError,json.JSONDecodeError):
+                return failure('400 Bad Request','Invalid request.')
+            result=mcp.rpc(account,body)
+            if result is None:return reply('','204 No Content')
+            return reply(json.dumps(result),mime='application/json')
+        if path=='/api/mcp/status' and method in ('GET','HEAD'):
+            if not user:return failure('401 Unauthorized','Sign in required.')
+            pro=mcp.entitled(user['id'])
+            tokens=mcp.token_list(user['id']) if pro else []
+            payload=dict(pro=pro,mcp=pro,plan='pro' if pro else 'free',price_usd_month=9,local_dev=self.local,tokens=tokens,setup_url=self.origin+'/guides/mcp.html',mcp_url=self.origin+'/mcp')
+            if not pro:payload.update(payment_payload(self.origin))
+            return api(**payload)
+        if path=='/api/mcp/token' and method=='POST':
+            if not user:return failure('401 Unauthorized','Sign in required.')
+            if e.get('HTTP_ORIGIN')!=self.origin:return failure('403 Forbidden','Request rejected.')
+            if not mcp.entitled(user['id']):
+                return reply(json.dumps(payment_payload(self.origin)),'402 Payment Required','application/json')
+            raw,rec=mcp.token_create(user['id'])
+            return api(token=raw,prefix=rec['prefix'],mcp_url=self.origin+'/mcp',setup_url=self.origin+'/guides/mcp.html')
+        if path=='/api/mcp/token/revoke' and method=='POST':
+            if not user:return failure('401 Unauthorized','Sign in required.')
+            if e.get('HTTP_ORIGIN')!=self.origin:return failure('403 Forbidden','Request rejected.')
+            mcp.token_revoke(user['id'])
+            return api(ok=True)
+        if path=='/api/mcp/sets' and method in ('GET','HEAD'):
+            account=user['id'] if user else mcp.account_from_bearer(e.get('HTTP_AUTHORIZATION',''))
+            if not account:return failure('401 Unauthorized','Sign in required.')
+            if not mcp.entitled(account):
+                return reply(json.dumps(payment_payload(self.origin)),'402 Payment Required','application/json')
+            rows=[]
+            for item in mcp.set_list(account):
+                rows.append({'id':item['id'],'title':item['title'],'review_url':self.origin+'/studio/set.html?id='+item['id']})
+            return api(sets=rows)
+        if path.startswith('/api/mcp/sets/') and method in ('GET','HEAD'):
+            account=user['id'] if user else mcp.account_from_bearer(e.get('HTTP_AUTHORIZATION',''))
+            if not account:return failure('401 Unauthorized','Sign in required.')
+            rec=mcp.set_get(account,path.split('/')[-1])
+            if not rec:return failure('404 Not Found','Not found.')
+            document=rec['document'] if isinstance(rec['document'],dict) else json.loads(rec['document'])
+            document['set_id']=rec['id']
+            document['review_url']=self.origin+'/studio/set.html?id='+rec['id']
+            document['site']='https://framekit.us'
+            return api(set=document)
+        if path.startswith('/api/mcp/assets/') and method in ('GET','HEAD'):
+            account=user['id'] if user else mcp.account_from_bearer(e.get('HTTP_AUTHORIZATION',''))
+            if not account:return failure('401 Unauthorized','Sign in required.')
+            asset=mcp.asset_get(account,path.split('/')[-1])
+            if not asset:return failure('404 Not Found','Not found.')
+            headers.append(('Cache-Control','private, max-age=120'))
+            return reply(asset['bytes'],mime=asset.get('mime') or 'image/png')
+        return None
 
 class Server(ThreadingMixIn,WSGIServer):
     daemon_threads=True

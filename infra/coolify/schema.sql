@@ -83,3 +83,49 @@ INSERT INTO app_settings (key, value, is_public) VALUES
   ('support_email', '"hello@framekit.us"'::jsonb, true),
   ('landing_tagline', '"Design product screens without leaving your browser."'::jsonb, true)
 ON CONFLICT (key) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS mcp_tokens (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  prefix TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_used_at TIMESTAMPTZ,
+  revoked_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS mcp_tokens_account_idx ON mcp_tokens (account_id) WHERE revoked_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS mcp_assets (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  width INTEGER,
+  height INTEGER,
+  bytes BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS mcp_assets_account_idx ON mcp_assets (account_id);
+
+CREATE TABLE IF NOT EXISTS mcp_sets (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  project_id TEXT,
+  title TEXT NOT NULL,
+  document JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS mcp_sets_account_idx ON mcp_sets (account_id);
+
+CREATE TABLE IF NOT EXISTS mcp_plans (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  document JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS mcp_plans_account_idx ON mcp_plans (account_id);

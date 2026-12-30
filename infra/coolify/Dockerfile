@@ -4,9 +4,10 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir gunicorn==23.0.0 "psycopg[binary]==3.2.3"
+RUN pip install --no-cache-dir gunicorn==23.0.0 "psycopg[binary]==3.2.3" "pillow==11.1.0"
 
-COPY start.py store.py mail.py mail_templates.py creem.py .
+COPY start.py store.py mail.py mail_templates.py creem.py mcp_compose.py mcp_http.py mcp_memory.py .
+COPY mcp ./mcp
 COPY infra/coolify/schema.sql infra/coolify/schema.sql
 COPY infra/email infra/email
 COPY index.html .

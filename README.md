@@ -32,9 +32,10 @@ Captured from a local `python3 start.py --local` session (December 2025).
 - **Studio** — full editor: import screenshots, device frames, backgrounds, typography, locales, store preview, PNG/ZIP export. Projects live in **IndexedDB** per signed-in user.
 - **Guides** — 15+ generated pages (templates, examples, headlines, localization, checklist, vertical stories, FrameKit AI planner, pricing, FAQ). Built via `make_guides.py`.
 - **Auth** — server session required for Studio, Free, and Pro. Email OTP (Supabase in production); **local mode** prints six-digit codes to the terminal only. See [AUTH.md](AUTH.md).
+- **MCP** — Pro-only (`$9 / month`). Local stdio server in `mcp/stdio_server.py` for Cursor and other coding bots; remote endpoint `POST /mcp`. Finished sets open at `/studio/set.html`.
 - **SEO** — canonical URLs, `robots.txt`, and `sitemap.xml` for landing + guides (see server in `start.py`).
 
-Illustrative **Pro pricing** and **MCP/AI** flows are simulated in the UI; they are not production billing or live MCP yet. Product roadmap and contracts live under [docs/](docs/) (see [docs/PRODUCT-DOCS-README.md](docs/PRODUCT-DOCS-README.md)).
+**Pro billing** uses Creem ($9 / month or $84 / year). **MCP** is live for Pro accounts: coding bots and chat clients can capture app screens, compose App Store and Google Play screenshots, and return the images in chat. Setup: [guides/mcp.html](guides/mcp.html). Product roadmap notes live under [docs/](docs/) (see [docs/PRODUCT-DOCS-README.md](docs/PRODUCT-DOCS-README.md)).
 
 ---
 

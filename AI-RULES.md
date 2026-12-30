@@ -39,7 +39,7 @@ Prvo pročitaj README.md, ROUTES.md i odgovarajuću stranicu system/. Objasni ko
 - Projekat → listing → platforma → ekran. Lokalizacija je vezana uz ekran. Provjeri primarni jezik, nedostajući prijevod i nezavisne slike. Kopiraj dubinski. Prije mutacije prati postojeći checkpoint, refresh i save. Ne preskači Undo/Redo.
 - Razdvoji fizičke mm, omjer panela i piksele store slike. Jedan faktor skaliranja za obje osi. Koristi deviceGeometry i imagePlacement. Ne crtaj nezavisne verzije za editor i izvoz. Stabilan seed čuva reproduktivnost pozadina. Sačekaj slike i fontove prije izvoza.
 - Za novo polje pozadine provjeri validSurface, kloniranje, opseg jedan/svi, lokalno spremanje i ponovno otvaranje. Uvezeni tekst prikazuj preko textContent ili esc. Kod uvoza ograniči tip i veličinu datoteka. Ne dodaj tajne ili pristupne ključeve u frontend.
-- Demo AI koristi statičke odgovore. Ne predstavljaj ga kao produkcijski MCP. Zadrži jasnu oznaku simulacije za prijavu, cijene, društvene mreže i AI. Ne izmišljaj preporuke, ocjene ili broj korisnika.
+- Landing chat ostaje skriptirani demo i mora ostati označen kao demo. Produkcijski MCP je `POST /mcp` i lokalni `mcp/stdio_server.py`. MCP zahtijeva Pro. Ne izmišljaj preporuke, ocjene ili broj korisnika.
 
 ## Završna kontrola
 

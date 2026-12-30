@@ -239,8 +239,7 @@ function openBox(title,html){body.innerHTML='<h3>'+title+'</h3>'+html;popup.setA
 $('.exit').onclick=()=>popup.close()
 popup.onclick=e=>{if(e.target===popup)popup.close()}
 $('#connect').onclick=()=>{
- openBox('Connect '+providers[provider],'<p>Use your existing plan in a compatible MCP client. This preview shows the permission step.</p><div class="grant row">'+logo(provider)+providers[provider]+' ↔ FrameKit</div><p>Allow the assistant to read the selected brief and create draft screenshots. Publishing stays in your hands.</p><button class="btn black" id="allow">Allow demo connection →</button>')
- $('#allow').onclick=()=>{connected=provider;popup.close();chat(provider);$('.chat').scrollIntoView({block:'center'})}
+ openBox('Connect FrameKit MCP','<p>MCP requires FrameKit Pro at $9 / month. Subscribe, create a token in Studio settings, then add FrameKit to Cursor, Claude, ChatGPT or another coding bot.</p><div class="grant row">'+logo(provider)+providers[provider]+' ↔ FrameKit</div><p>The bot can capture screens, compose store images, return them in chat, and send you to framekit.us to review the set.</p><a class="btn black" href="../guides/mcp.html">Open MCP setup →</a> <a class="btn" href="../studio/index.html?plan=pro">Subscribe · $9 / month</a>')
 }
 let yearly=false
 all('#cycles button').forEach((b,i)=>b.onclick=()=>{yearly=!!i;mark('#cycles',i);$('#price').textContent=i?'$7':'$9';$('#bill').textContent=(i?'$84 yearly':'Monthly billing')+' · AI plan sold separately'})

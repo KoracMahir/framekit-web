@@ -80,3 +80,5 @@ Glavna navigacija i footer vode na Templates, Examples i Guides. Landing dodatno
 | [FrameKit AI](guides/framekit-ai.html) | 18 kombinacija nacrta i prijenos pet naslova | #draft |
 | [Pricing](guides/pricing.html) | Mjesečne i godišnje cijene, Free kolekcije, procjena broja slika | #plans, #starters, #compare |
 | [FAQ](guides/faq.html) | Pretraga po temi i tekstu, link na odgovor | #question, .answers |
+| [MCP](guides/mcp.html) | Povezivanje coding bota, Pro naplata, store screenshoti | main |
+| [MCP set](studio/set.html) | Pregled gotovih MCP store slika | #setGrid |

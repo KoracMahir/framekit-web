@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect FrameKit MCP for store screenshots | FrameKit</title><meta name="description" content="Connect Cursor, Claude, ChatGPT or another coding bot to FrameKit. Capture app screens, compose App Store and Google Play screenshots, and review the set on framekit.us. MCP requires Pro at $9 per month."><link rel="icon" href="../assets/framekit.svg"><link rel="stylesheet" href="library.css"><script defer src="library.js"></script></head>
+<body class="mcp"><header><a class="logo" href="../landing/index.html"><img src="../assets/framekit.svg" alt="" width="32" height="32">FrameKit</a><nav><a href="screenshot-templates.html">Templates</a><a href="../landing/index.html#studio">Try editor</a><a href="framekit-ai.html">FrameKit AI</a><a href="screenshot-examples.html">Examples</a><a href="pricing.html">Pricing</a><a href="index.html">Guides</a><a href="faq.html">FAQ</a></nav><a class="action" href="../studio/index.html">Open Studio ↗</a></header>
+<main><div class="crumb"><a href="../landing/index.html">Home</a> / MCP</div>
+<div id="start"><section class="lead"><div><small>FrameKit MCP · Pro</small><h1>Store screenshots from <em>your coding bot</em></h1><p>Ask Cursor, Claude, ChatGPT or another MCP client to capture the important screens in a mobile project, compose App Store and Google Play images, and return the finished pictures in chat. Review the set on framekit.us.</p></div></section>
+<section>
+<h2>Pro is required</h2>
+<p>MCP is part of FrameKit Pro at <b>$9 / month</b> or $84 / year. Sign in, subscribe, then open Studio → Settings and create an MCP token. Without Pro, token creation and screenshot tools return a payment request.</p>
+<p><a class="action" href="../studio/index.html?plan=pro">Subscribe to Pro ↗</a></p>
+<h2>What you connect to</h2>
+<p><b>Hosted MCP (brain):</b> <code>https://framekit.us/mcp</code> with <code>Authorization: Bearer fk_mcp_…</code>. Create the token in <b>Studio → Settings → MCP</b> after Pro is active. Local dev uses <code>http://127.0.0.1:8080/mcp</code> with the same token flow.</p>
+<p><b>Local stdio (hands):</b> optional <code>mcp/stdio_server.py</code> on the machine that runs simulators. It reads the capture plan from the hosted MCP, runs <code>simctl</code> / <code>adb</code>, uploads captures, then calls compose on framekit.us.</p>
+<h2>Tool sequence for a coding bot</h2>
+<ol>
+<li><code>start_store_set</code> — pass screen names, <code>pick_best</code>, and/or platform order (<code>iphone</code>, <code>ipad</code>, <code>android_phone</code>, <code>android_tablet</code>). FrameKit returns an ordered capture plan (no invented screenshots).</li>
+<li>Navigate the app and capture each step on the listed device. Call <code>upload_screenshot</code> with <code>plan_id</code> and <code>step_id</code> for every capture.</li>
+<li><code>compose_store_set</code> when all steps are uploaded — returns about four finished store images in chat, <code>review_url</code>, and <code>approval_id</code>. Ask the user: “Are these good?”</li>
+<li>On yes, <code>approve_store_set</code> with <code>approval_id</code>. If App Store Connect MCP is not connected, FrameKit returns install instructions and does <b>not</b> claim an upload succeeded.</li>
+<li><code>account_status</code> any time — Pro is required in production (<code>$9 / month</code>); unpaid calls return <code>PAYMENT_REQUIRED</code> with checkout URL.</li>
+</ol>
+<h2>Cursor / Claude config (stdio + hosted token)</h2>
+<pre><code>{
+  "mcpServers": {
+    "framekit": {
+      "command": "python3",
+      "args": ["/absolute/path/to/FrameKit/mcp/stdio_server.py"],
+      "env": {
+        "FRAMEKIT_ORIGIN": "https://framekit.us",
+        "FRAMEKIT_TOKEN": "fk_mcp_…"
+      }
+    }
+  }
+}</code></pre>
+<h2 id="app-store-connect">App Store Connect</h2>
+<p>After the user approves a set, FrameKit can upload only when App Store Connect tooling is available. If it is missing, <code>approve_store_set</code> returns an offer to connect App Store Connect MCP — no fake success.</p>
+<pre><code>{
+  "mcpServers": {
+    "XcodeBuildMCP": {
+      "command": "npx",
+      "args": ["-y", "xcodebuildmcp@latest"]
+    }
+  }
+}</code></pre>
+<p>Then call <code>approve_store_set</code> again with the same <code>approval_id</code>. Review and download PNGs anytime at your <code>review_url</code> on framekit.us.</p>
+<h2>Local helper tools (stdio only)</h2>
+<ul>
+<li><code>list_devices</code>, <code>discover_app_screens</code>, <code>capture_screenshot</code></li>
+<li><code>run_store_set</code> — full capture loop when simulators are booted on this Mac</li>
+</ul>
+</section>
+<section class="more"><h2>Keep exploring</h2><div class="tiles"><a class="card" href="pricing.html"><div class="crop travel-app-screenshots"><img width="360" height="780" src="../landing/media/demo9-0.webp" alt="Riva · Find a cove"></div><h3>Pricing ↗</h3><p>Free Studio tools and Pro MCP at $9 / month.</p></a><a class="card" href="framekit-ai.html"><div class="crop recipe-app-screenshots"><img width="360" height="780" src="../landing/media/demo10-2.webp" alt="Zest · Make it fresh"></div><h3>FrameKit AI ↗</h3><p>Plan five headlines before you capture the real screens.</p></a><a class="card" href="screenshot-checklist.html"><div class="crop sneaker-app-screenshots"><img width="360" height="780" src="../landing/media/demo11-2.webp" alt="Kicklab · Hit the trail"></div><h3>Export checklist ↗</h3><p>Review the finished store images before you upload them.</p></a></div></section></div></main>
+<footer><a href="screenshot-templates.html">Templates</a><a href="../landing/index.html#studio">Try editor</a><a href="framekit-ai.html">FrameKit AI</a><a href="screenshot-examples.html">Examples</a><a href="pricing.html">Pricing</a><a href="index.html">Guides</a><a href="faq.html">FAQ</a></footer></body></html>

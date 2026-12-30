@@ -34,7 +34,7 @@ import re
 from urllib.parse import urljoin
 assert base+'/sitemap.xml' in request('/robots.txt').decode()
 urls=[node[0].text for node in ET.fromstring(request('/sitemap.xml'))]
-assert len(set(urls))==len(urls)==16
+assert len(set(urls))==len(urls)==17
 assert set(urls)=={base+'/landing/index.html'}|{base+'/guides/'+k+'.html' for k in json.loads((ROOT/'assets/pages.json').read_text())['guides']}
 titles=set()
 descriptions=set()
@@ -72,7 +72,7 @@ for page in (ROOT/'guides').glob('*.html'):
 assert sets=={(i,j) for i in range(9,15) for j in range(1,6)}
 print('OK guide links and all 30 editor targets')
 request('/guides/missing.html',404)
-print('OK public links, 16 canonical URLs, unique metadata, robots, sitemap')
+print('OK public links, 17 canonical URLs, unique metadata, robots, sitemap')
 for path,allowed in METHODS.items():
     request(path,405,'GET' if allowed=='POST' else 'POST')
     request(path,405,'PUT')

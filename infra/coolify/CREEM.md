@@ -58,6 +58,7 @@ Checkout metadata includes `account_id` (FrameKit user id) so access maps to the
 2. Studio → **Try Pro** → **Subscribe** (monthly or yearly).
 3. Complete Creem test checkout.
 4. Return to Studio (`?billing=success`); Pro ZIP/export should work without the demo flag.
-5. Cancel in Creem test dashboard → webhook should revoke Pro.
+5. Studio → Settings → Create MCP token. `POST /mcp` without Pro must fail the paid tools.
+6. Cancel in Creem test dashboard → webhook should revoke Pro and MCP.
 
 Local `python3 start.py --local` does not call Creem; use production or ngrok + webhook CLI for integration tests.
