@@ -12,7 +12,7 @@ RUN apt-get update \
 COPY packages/renderer/package.json ./
 RUN npm install canvas@3 sharp@0.33 jsdom@26 --no-save
 
-FROM python:3.12-bookworm-slim
+FROM python:3.12-slim-bookworm
 
 WORKDIR /app
 
