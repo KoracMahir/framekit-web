@@ -715,8 +715,21 @@ class Gateway:
             document=rec['document'] if isinstance(rec['document'],dict) else json.loads(rec['document'])
             document['set_id']=rec['id']
             document['review_url']=self.origin+'/studio/set.html?id='+rec['id']
+            pid=document.get('project_id') or rec.get('project_id')
+            if pid:
+                from mcp_studio_project import studio_project_url
+                document['project_url']=studio_project_url(self.origin,pid)
             document['site']='https://framekit.us'
             return api(set=document)
+        if path.startswith('/api/mcp/projects/') and method in ('GET','HEAD'):
+            account=user['id'] if user else mcp.account_from_bearer(e.get('HTTP_AUTHORIZATION',''))
+            if not account:return failure('401 Unauthorized','Sign in required.')
+            if not mcp.entitled(account):
+                return reply(json.dumps(payment_payload(self.origin)),'402 Payment Required','application/json')
+            pid=path.split('/')[-1]
+            project=mcp.project_get(account,pid)
+            if not project:return failure('404 Not Found','Not found.')
+            return api(project=project)
         if path.startswith('/api/mcp/assets/') and method in ('GET','HEAD'):
             account=user['id'] if user else mcp.account_from_bearer(e.get('HTTP_AUTHORIZATION',''))
             if not account:return failure('401 Unauthorized','Sign in required.')

@@ -5,7 +5,9 @@ import os
 import secrets
 from io import BytesIO
 
-from mcp_compose import PLATFORMS, compose_store_png, normalize_platform, preview_png
+from mcp_compose import PLATFORMS, compose_store_png, compose_store_png_legacy_tuple, normalize_platform, preview_png
+from mcp_studio_catalog import DESIGN_JSON_SCHEMA, catalog_payload, design_for_slot, normalize_design
+from mcp_studio_project import build_studio_project, studio_project_url
 from mcp_memory import MemoryMcp
 from mcp_plans import (
     ASC_INSTALL,
@@ -19,10 +21,20 @@ MAX_IMAGE = 8 * 1024 * 1024
 MAX_BODY = 14 * 1024 * 1024
 SITE = 'https://framekit.us'
 
+DESIGN_SCHEMA = DESIGN_JSON_SCHEMA
+
 TOOLS = [
     {
         'name': 'account_status',
         'description': 'Check FrameKit sign-in, Pro entitlement, and MCP access. MCP requires FrameKit Pro at $9/month.',
+        'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False},
+    },
+    {
+        'name': 'list_studio_options',
+        'description': (
+            'Catalog of every Studio theme/template (ids 0–99: palettes, collections, studio styles, hub directions), devices, signature set packs, edition kits, and visual design keys. '
+            'Each entry includes look, changes, allowed_values, and when_to_use. Returns design_json_schema for compose tools.'
+        ),
         'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False},
     },
     {
@@ -31,7 +43,7 @@ TOOLS = [
             'Start a store screenshot job. FrameKit returns an ordered capture plan: which screens, '
             'which devices (iphone, ipad, android_phone, android_tablet), and upload steps. '
             'The coding bot must navigate the app, capture, and call upload_screenshot for each step. '
-            'Use pick_best when the user did not name screens.'
+            'Use pick_best when the user did not name screens. Optional design sets Studio theme, frame, and tilt.'
         ),
         'inputSchema': {
             'type': 'object',
@@ -42,6 +54,16 @@ TOOLS = [
                     'items': {'type': 'string'},
                     'description': 'Screen names to capture, e.g. Home, Search, Profile (max 4).',
                 },
+                'headlines': {
+                    'type': 'array',
+                    'items': {'type': 'string'},
+                    'description': 'Store headline per screen (matches screens order).',
+                },
+                'subtitles': {
+                    'type': 'array',
+                    'items': {'type': 'string'},
+                    'description': 'Optional subtitle per screen.',
+                },
                 'pick_best': {
                     'type': 'boolean',
                     'description': 'Let FrameKit choose four high-value screens when names are unknown.',
@@ -51,6 +73,7 @@ TOOLS = [
                     'items': {'type': 'string'},
                     'description': 'Device order, e.g. iphone, ipad, android_phone, android_tablet.',
                 },
+                'design': DESIGN_SCHEMA,
             },
             'additionalProperties': False,
         },
@@ -77,15 +100,19 @@ TOOLS = [
     {
         'name': 'compose_store_set',
         'description': (
-            'When all plan captures are uploaded, compose up to four finished App Store / Play Store images. '
-            'Returns MCP image content, review_url on framekit.us, approval_id, and asks whether they are good. '
-            'Does not upload to Apple or Google.'
+            'When all plan captures are uploaded, compose up to four finished App Store / Play Store images '
+            'with the Studio renderer (real device frames and art direction). Returns MCP image content, '
+            'project_url opening the saved Studio project (all screens), review_url for the set gallery, '
+            'approval_id, design, and render_engine. Does not upload to Apple or Google.'
         ),
         'inputSchema': {
             'type': 'object',
             'properties': {
                 'plan_id': {'type': 'string'},
                 'title': {'type': 'string'},
+                'design': DESIGN_SCHEMA,
+                'headlines': {'type': 'array', 'items': {'type': 'string'}},
+                'subtitles': {'type': 'array', 'items': {'type': 'string'}},
             },
             'required': ['plan_id'],
             'additionalProperties': False,
@@ -139,6 +166,7 @@ TOOLS = [
                     },
                 },
                 'platforms': {'type': 'array', 'items': {'type': 'string'}},
+                'design': DESIGN_SCHEMA,
             },
             'required': ['screens'],
             'additionalProperties': False,
@@ -278,6 +306,74 @@ class McpApp:
         else:
             self.g.mcp_memory.project_save(account_id, project_id, title, document)
 
+    def project_get(self, account_id, project_id):
+        if self.g.store:
+            return self.g.store.project_get(account_id, project_id)
+        return self.g.mcp_memory.project_get(account_id, project_id)
+
+    def _persist_store_delivery(
+        self,
+        account_id,
+        title,
+        design,
+        studio_platform,
+        capture_frames,
+        images,
+        render_engine,
+        plan_id=None,
+        approval_id=None,
+        approval_status=None,
+        platforms=None,
+        screens_meta=None,
+    ):
+        """Save Studio project + MCP set; capture_frames need capture_asset_id per row."""
+        project_id = secrets.token_urlsafe(12)
+        build_frames = [
+            {
+                'name': row['name'],
+                'headline': row['headline'],
+                'subtitle': row.get('subtitle', ''),
+                'image_url': '/api/mcp/assets/' + row['capture_asset_id'],
+            }
+            for row in capture_frames
+        ]
+        studio_doc = build_studio_project(
+            title,
+            studio_platform,
+            design,
+            build_frames,
+            self.g.origin,
+            project_id=project_id,
+        )
+        set_document = {
+            'source': 'mcp',
+            'title': title,
+            'design': design,
+            'screens': screens_meta
+            or [{'name': r['name'], 'headline': r['headline'], 'subtitle': r.get('subtitle')} for r in capture_frames],
+            'images': images,
+            'render_engine': render_engine,
+            'platforms': platforms,
+        }
+        if plan_id:
+            set_document['plan_id'] = plan_id
+        if approval_id:
+            set_document['approval_id'] = approval_id
+        if approval_status:
+            set_document['approval_status'] = approval_status
+        stored = self.set_put(account_id, title, set_document, project_id)
+        set_id = stored['id']
+        if isinstance(studio_doc, dict):
+            studio_doc['mcpSetId'] = set_id
+            studio_doc['mcpProjectId'] = project_id
+        self.project_save(account_id, project_id, title, studio_doc)
+        set_document['set_id'] = set_id
+        set_document['project_id'] = project_id
+        set_document['review_url'] = self.g.origin + '/studio/set.html?id=' + set_id
+        set_document['project_url'] = studio_project_url(self.g.origin, project_id)
+        set_document['site'] = SITE
+        return project_id, set_id, approval_id, set_document
+
     def decode_image(self, raw_b64, mime=None):
         if not isinstance(raw_b64, str) or not raw_b64:
             raise ValueError('image_base64 is required')
@@ -302,7 +398,7 @@ class McpApp:
             raise ValueError('Use PNG, JPEG, or WebP')
         return data, mime, im.width, im.height
 
-    def compose_set(self, account_id, title, screens, platforms):
+    def compose_set(self, account_id, title, screens, platforms, design=None):
         chosen = [normalize_platform(p) for p in (platforms or list(PLATFORMS))]
         # unique, stable order
         order = ['iphone', 'ipad', 'android_phone', 'android_tablet']
@@ -319,13 +415,30 @@ class McpApp:
             name = (screen.get('name') or f'Screen {i + 1}').strip()[:48]
             headline = (screen.get('headline') or name).strip()[:42]
             subtitle = (screen.get('subtitle') or '').strip()[:80]
-            frames.append({'asset': asset, 'name': name, 'headline': headline, 'subtitle': subtitle})
+            frames.append(
+                {
+                    'asset': asset,
+                    'name': name,
+                    'headline': headline,
+                    'subtitle': subtitle,
+                    'capture_asset_id': screen.get('asset_id'),
+                }
+            )
         images = []
+        render_engine = 'pil'
+        design_norm = normalize_design(design)
         for platform in chosen:
             spec = PLATFORMS[platform]
             for i, frame in enumerate(frames):
-                png, width, height = compose_store_png(
-                    frame['asset']['bytes'], frame['headline'], platform, frame['subtitle']
+                png, width, height, render_engine = compose_store_png_legacy_tuple(
+                    compose_store_png(
+                        frame['asset']['bytes'],
+                        frame['headline'],
+                        platform,
+                        frame['subtitle'],
+                        design_for_slot(design_norm, i),
+                        i,
+                    )
                 )
                 aid = self.asset_put(account_id, 'store', 'image/png', png, width, height)
                 images.append(
@@ -342,23 +455,19 @@ class McpApp:
                         'url': self.g.origin + '/api/mcp/assets/' + aid,
                     }
                 )
-        project_id = secrets.token_urlsafe(12)
-        document = {
-            'source': 'mcp',
-            'title': title,
-            'platforms': chosen,
-            'screens': [{'name': f['name'], 'headline': f['headline']} for f in frames],
-            'images': images,
-        }
-        self.project_save(account_id, project_id, title, document)
-        stored = self.set_put(account_id, title, document, project_id)
-        document['set_id'] = stored['id']
-        document['project_id'] = project_id
-        document['review_url'] = self.g.origin + '/studio/set.html?id=' + stored['id']
-        document['site'] = SITE
-        return stored['id'], document, images
+        _, set_id, _, document = self._persist_store_delivery(
+            account_id,
+            title,
+            design_norm,
+            chosen[0],
+            frames,
+            images,
+            render_engine,
+            platforms=chosen,
+        )
+        return set_id, document, images
 
-    def compose_from_plan(self, account_id, plan_id, title_override=None):
+    def compose_from_plan(self, account_id, plan_id, title_override=None, design_override=None, headlines=None, subtitles=None):
         document = self.plan_get(account_id, plan_id)
         if not document:
             raise ValueError('Unknown capture plan')
@@ -369,26 +478,42 @@ class McpApp:
                 + ', '.join(s['step_id'] for s in missing)
             )
         title = (title_override or document.get('title') or 'Store screenshots').strip()[:80]
+        design = normalize_design(design_override or document.get('design'))
         images = []
         frames = []
-        for step in document.get('steps') or []:
+        for i, step in enumerate(document.get('steps') or []):
             asset = self.asset_get(account_id, step['asset_id'])
             if not asset:
                 raise ValueError('Missing capture for ' + step.get('screen_name', 'screen'))
+            headline = step.get('headline') or step['screen_name']
+            if headlines and i < len(headlines):
+                headline = str(headlines[i]).strip()[:80] or headline
+            subtitle = step.get('subtitle') or ''
+            if subtitles and i < len(subtitles):
+                subtitle = str(subtitles[i]).strip()[:120]
             frames.append(
                 {
                     'asset': asset,
                     'name': step['screen_name'],
-                    'headline': step.get('headline') or step['screen_name'],
+                    'headline': headline,
                     'platform': step['platform'],
-                    'subtitle': '',
+                    'subtitle': subtitle,
+                    'capture_asset_id': step['asset_id'],
                 }
             )
+        render_engine = 'pil'
         for i, frame in enumerate(frames):
             platform = frame['platform']
             spec = PLATFORMS[platform]
-            png, width, height = compose_store_png(
-                frame['asset']['bytes'], frame['headline'], platform, frame['subtitle']
+            png, width, height, render_engine = compose_store_png_legacy_tuple(
+                compose_store_png(
+                    frame['asset']['bytes'],
+                    frame['headline'],
+                    platform,
+                    frame['subtitle'],
+                    design_for_slot(design, i),
+                    i,
+                )
             )
             aid = self.asset_put(account_id, 'store', 'image/png', png, width, height)
             images.append(
@@ -405,29 +530,26 @@ class McpApp:
                     'url': self.g.origin + '/api/mcp/assets/' + aid,
                 }
             )
-        project_id = secrets.token_urlsafe(12)
         approval_id = secrets.token_urlsafe(14)
-        set_document = {
-            'source': 'mcp',
-            'title': title,
-            'plan_id': plan_id,
-            'platforms': document.get('platforms'),
-            'screens': [{'name': f['name'], 'headline': f['headline']} for f in frames],
-            'images': images,
-            'approval_id': approval_id,
-            'approval_status': 'pending',
-        }
-        self.project_save(account_id, project_id, title, set_document)
-        stored = self.set_put(account_id, title, set_document, project_id)
-        set_document['set_id'] = stored['id']
-        set_document['project_id'] = project_id
-        set_document['review_url'] = self.g.origin + '/studio/set.html?id=' + stored['id']
-        set_document['site'] = SITE
+        studio_platform = frames[0]['platform'] if frames else (document.get('platforms') or ['iphone'])[0]
+        _, set_id, approval_id, set_document = self._persist_store_delivery(
+            account_id,
+            title,
+            design,
+            studio_platform,
+            frames,
+            images,
+            render_engine,
+            plan_id=plan_id,
+            approval_id=approval_id,
+            approval_status='pending',
+            platforms=document.get('platforms'),
+        )
         document['status'] = 'composed'
-        document['set_id'] = stored['id']
+        document['set_id'] = set_id
         document['approval_id'] = approval_id
         self.plan_save(account_id, plan_id, document)
-        return stored['id'], approval_id, set_document, images
+        return set_id, approval_id, set_document, images
 
     def tool_result(self, payload, images=None, is_error=False):
         content = [{'type': 'text', 'text': payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False)}]
@@ -465,6 +587,8 @@ class McpApp:
             if not pro:
                 payload.update(payment_payload(origin))
             return self.tool_result(payload, is_error=not pro)
+        if name == 'list_studio_options':
+            return self.tool_result(catalog_payload())
         if name == 'list_projects':
             return self.tool_result({'projects': self.projects_list(account_id)})
         if name == 'list_store_sets':
@@ -497,6 +621,7 @@ class McpApp:
                 'title': plan_doc['title'],
                 'mode': plan_doc['mode'],
                 'platforms': plan_doc['platforms'],
+                'design': plan_doc.get('design'),
                 'steps': steps_out,
                 'message': (
                     'Follow the steps in order: navigate to each screen, capture on the listed device, '
@@ -543,7 +668,12 @@ class McpApp:
             if not plan_id:
                 raise ValueError('plan_id is required')
             set_id, approval_id, document, images = self.compose_from_plan(
-                account_id, plan_id, args.get('title')
+                account_id,
+                plan_id,
+                args.get('title'),
+                args.get('design'),
+                args.get('headlines'),
+                args.get('subtitles'),
             )
             previews = []
             for image in images:
@@ -556,12 +686,16 @@ class McpApp:
                 )
             summary = {
                 'set_id': set_id,
+                'project_id': document.get('project_id'),
                 'plan_id': plan_id,
                 'approval_id': approval_id,
                 'title': document['title'],
                 'count': len(images),
                 'images': images,
                 'review_url': document['review_url'],
+                'project_url': document.get('project_url') or document['review_url'],
+                'design': document.get('design'),
+                'render_engine': document.get('render_engine'),
                 'site': SITE,
                 'question': 'Are these store screenshots good?',
                 'approval_status': 'pending',
@@ -627,7 +761,11 @@ class McpApp:
         if name == 'compose_store_screenshots':
             title = (args.get('title') or 'Store screenshots').strip()[:80]
             set_id, document, images = self.compose_set(
-                account_id, title, args.get('screens') or [], args.get('platforms')
+                account_id,
+                title,
+                args.get('screens') or [],
+                args.get('platforms'),
+                args.get('design'),
             )
             previews = []
             for image in images:
@@ -658,6 +796,9 @@ class McpApp:
                 return self.tool_result({'error': 'RESOURCE_NOT_FOUND'}, is_error=True)
             document = rec['document']
             document['review_url'] = origin + '/studio/set.html?id=' + rec['id']
+            pid = document.get('project_id') or rec.get('project_id')
+            if pid:
+                document['project_url'] = studio_project_url(origin, pid)
             document['site'] = SITE
             previews = []
             for image in document.get('images') or []:
@@ -685,10 +826,10 @@ class McpApp:
                     'capabilities': {'tools': {'listChanged': False}},
                     'serverInfo': {'name': 'framekit', 'version': '1.0.0'},
                     'instructions': (
-                        'Hosted FrameKit MCP: call start_store_set with the user intent, follow the capture plan '
-                        '(navigate, capture, upload_screenshot with plan_id and step_id), then compose_store_set. '
-                        'Ask if the images are good; on yes, call approve_store_set. Pro ($9/month) required in production. '
-                        'Review sets on framekit.us.'
+                        'Hosted FrameKit MCP: call list_studio_options for documented themes (0–99), signature packs, '
+                        'visual_options, and design_json_schema. start_store_set accepts full design + screens[] overrides; '
+                        'follow capture plan uploads, then compose_store_set. Returns project_url and review_url. '
+                        'Pro ($9/month) required in production (account_status checks entitlement).'
                     ),
                 },
             }

@@ -53,7 +53,67 @@ Cache-Control: no-store
 
 Ako autentikacija nedostaje prilikom poziva alata kroz OpenAI host, uskladiti izazov s OpenAI pravilima za greške alata i `_meta["mcp/www_authenticate"]`. Označiti alate odgovarajućim OAuth securitySchemes. Ne nuditi noauth kao rezervni pristup. Anotacije samo opisuju ponašanje, dok prava provodi server [8, 10, 11].
 
-## Alati prvog izdanja
+## Isporučeni alati (v19 · FrameKit Pro)
+
+**Pro ($9 / mjesečno)** je obavezan. Token se kreira u Studiju nakon pretplate. Produkcijski endpoint: `POST https://framekit.us/mcp` s `Authorization: Bearer fk_mcp_…`. Lokalno: `http://127.0.0.1:8080/mcp` nakon `python3 start.py --local`. Bez Pro-a alati vraćaju `PAYMENT_REQUIRED`.
+
+Alati: `account_status`, `list_studio_options`, `start_store_set`, `upload_screenshot`, `compose_store_set`, `approve_store_set`, `list_store_sets`, `get_store_set`, plus legacy `compose_store_screenshots`.
+
+### Tok za coding bota
+
+1. **`list_studio_options`** — uvijek prvi poziv; JSON katalog je autoritativan (teme, `style_id`, uređaji, enumi, defaulti).
+2. **`start_store_set`** — ekrani ili `pick_best`, `platforms`, te opcionalno **`design`**, **`headlines`**, **`subtitles`** (paralelni nizovi po ekranu, max 4).
+3. Navigacija aplikacije → **`upload_screenshot`** po koraku plana.
+4. **`compose_store_set`** — isti `render()` kao Studio (`mcp/render_studio.mjs`; PIL samo fallback). Vraća slike, **`project_url`**, **`review_url`**, `approval_id`, `design`, `render_engine`. Ponovo možeš poslati `design` / naslove prije finalnog izvoza.
+5. **`approve_store_set`** nakon korisničkog odobrenja (ASC upload samo ako je ASC MCP spojen).
+
+### URL-ovi nakon compose
+
+| Polje | Značenje |
+|---|---|
+| `project_url` | `{origin}/studio/index.html?server_project={project_id}` — puni editor, svi ekrani, locale, pozadine, bedževi, po-ekran izmjene |
+| `review_url` | `{origin}/studio/set.html?id={set_id}` — galerija gotovih PNG-ova za preuzimanje |
+
+### `design` — vizuelne porodice
+
+| Porodica | Ključ / id | Šta mijenja | Kako AI bira |
+|---|---|---|---|
+| Teme | `theme_id` ili `style_id` **0–21** | Samo paleta pozadine | Kad UI aplikacije već nosi boju; bez ilustriranog arta |
+| Studio smjerovi | `style_id` **22–49** | Paleta, font, default `composition`, proceduralni art | Glavni izbor za store set; npr. 32 After Hours za tamne finance/dev alate |
+| Direction predlošci | **50–99** u Studiju (`assets/directions.js`) | Kategorijski motivi + pet beatova | Travel, finance, AI, streaming kad želiš referentni ritam; koristi id kad ga `list_studio_options` izlista |
+| Uređaji | `platforms` / `list_studio_options.platforms` | Dimenzije store slike i okvir | Uskladi s trgovinom koju objavljuješ |
+| Okviri | `frame` | Titanium, Black, Gold, None | None uz bleed / image-only |
+| Layout | `layout` | Full device, Top, Bottom, Image only | Pomjeri traku naslova od UI chrome-a |
+| Kompozicija | `composition` | hero, editorial, duo, stack, detail, crop, bleed, alternating, statement | Jedan hero vs turneja featura vs dva uređaja |
+| Efekat | `effect` | Artwork, Solid, Orbit, Waves, Signature | Artwork uz `style_id`; Solid za čiste teme |
+| Fit | `fit` | Contain, Cover | Contain default; Cover samo kad želiš pun crop |
+| Font | `font` | Naslovni font | Override brenda; inače font iz `style_id` |
+| Nagib | `angle` | −24…+24° | Blagi nagib za energiju |
+| Boja brenda | `color`, `accent`, `highlight`, `fg` | Hex pozadine i teksta | Kad korisnik da brand kit |
+| Landscape | `landscape` | Orijentacija platna | Tablet / landscape listing |
+
+**Headlines / subtitles:** nizovi stringova istog redoslijeda kao upload koraci; na `start_store_set` i/ili `compose_store_set`.
+
+**`design.screens[]`:** `slot_index` 0–7 + bilo koji ključ iz `design_json_schema` (uključujući `locale` po ekranu, `platform` za jedan slot ako servis to propagira kroz plan). Renderer i `build_studio_project.mjs` spajaju globalni `design` s overrideima.
+
+**Signature set packs / edition kits:** `list_studio_options` izlistava `signature_set_packs` (10 Studio rhythm startera) i `edition_kits` (Stride / Sola / Stereo free vs Pro). Nema zasebnog `edition_id` alata — koristi `style_id` + `surface` / `screens[]` kao u dokumentaciji svakog zapisa.
+
+**Površine, scene, bedževi, pozicioniranje:** u MCP `design` (`surface`, `scene`, `badge`, `copyX`/`copyY`, …); dodatno u Studiju preko `project_url`.
+
+### Indeks predložaka (kratko)
+
+Potpuni indeks s opisom izgleda i „kada koristiti” za svaki id **0–99** je u **[guides/mcp.html](../guides/mcp.html)** (generirano iz `mcp_studio_catalog.py`, `studio/studio-styles.js`, `assets/directions.js`). **Uvijek uskladi s `list_studio_options`** ako se polja prošire (npr. direction_templates).
+
+| Raspon | Izvor | Broj |
+|---|---|---|
+| 0–9 | `draw.js` base themes | 10 |
+| 10–21 | collection themes | 12 |
+| 22–49 | `studio-styles.js` | 28 |
+| 50–99 | `assets/directions.js` direction templates | 50 |
+
+Kompozicija sprema pravi Studio projekat na serveru za svaki MCP set.
+
+## Alati prvog izdanja (planirani OAuth projekti)
 
 | Alat | Dozvola | Rezultat |
 |---|---|---|

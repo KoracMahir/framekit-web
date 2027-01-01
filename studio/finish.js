@@ -516,8 +516,34 @@ function openTemplate(template){
    $('#name').value=setsLibrary[+template].name
    $('#name').select()
 }
-function bootUI(){
+async function resumeServerProject(){
+ const id=new URLSearchParams(location.search).get('server_project')
+ if(!id)return false
+ try{
+  const res=await fetch('/api/mcp/projects/'+encodeURIComponent(id),{cache:'no-store'})
+  const data=await res.json()
+  if(!res.ok||!data.project?.document){toast(data.error||'Could not open MCP project');return true}
+  let q=data.project.document
+  if(typeof q==='string')q=JSON.parse(q)
+  if(!valid(q)){toast('Unsupported MCP project');return true}
+  checkpoint()
+  const existing=state.projects.findIndex(p=>p.mcpProjectId===id)
+  if(existing>=0)state.pi=existing
+  else{
+   q.mcpProjectId=id
+   if(state.projects.some(v=>v.name===q.name))q.name+=' · MCP'
+   state.pi=state.projects.push(q)-1
+  }
+  index=0
+  paint()
+  toast('Opened MCP project · '+q.name)
+  try{history.replaceState(null,'',location.pathname+location.hash)}catch{}
+  return true
+ }catch{toast('Could not open MCP project');return true}
+}
+async function bootUI(){
  if(window.top!==window||document.body.dataset.screen)return
+ if(await resumeServerProject())return
  if(typeof Plans!=="undefined"&&Plans.resume())return
  if(Showroom.resume())return
  const template = new URLSearchParams(location.search).get('template')

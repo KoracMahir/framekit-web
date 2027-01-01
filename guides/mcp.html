@@ -1,22 +1,192 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect FrameKit MCP for store screenshots | FrameKit</title><meta name="description" content="Connect Cursor, Claude, ChatGPT or another coding bot to FrameKit. Capture app screens, compose App Store and Google Play screenshots, and review the set on framekit.us. MCP requires Pro at $9 per month."><link rel="icon" href="../assets/framekit.svg"><link rel="stylesheet" href="library.css"><script defer src="library.js"></script></head>
 <body class="mcp"><header><a class="logo" href="../landing/index.html"><img src="../assets/framekit.svg" alt="" width="32" height="32">FrameKit</a><nav><a href="screenshot-templates.html">Templates</a><a href="../landing/index.html#studio">Try editor</a><a href="framekit-ai.html">FrameKit AI</a><a href="screenshot-examples.html">Examples</a><a href="pricing.html">Pricing</a><a href="index.html">Guides</a><a href="faq.html">FAQ</a></nav><a class="action" href="../studio/index.html">Open Studio ↗</a></header>
 <main><div class="crumb"><a href="../landing/index.html">Home</a> / MCP</div>
-<div id="start"><section class="lead"><div><small>FrameKit MCP · Pro</small><h1>Store screenshots from <em>your coding bot</em></h1><p>Ask Cursor, Claude, ChatGPT or another MCP client to capture the important screens in a mobile project, compose App Store and Google Play images, and return the finished pictures in chat. Review the set on framekit.us.</p></div></section>
+<div id="start"><section class="lead"><div><small>FrameKit MCP · Pro</small><h1>Store screenshots from <em>your coding bot</em></h1><p>Ask Cursor, Claude, ChatGPT or another MCP client to capture the important screens in a mobile project, compose App Store and Google Play images, and return the finished pictures in chat. Review the set on <a href="https://framekit.us">framekit.us</a>.</p></div></section>
 <section>
 <h2>Pro is required</h2>
-<p>MCP is part of FrameKit Pro at <b>$9 / month</b> or $84 / year. Sign in, subscribe, then open Studio → Settings and create an MCP token. Without Pro, token creation and screenshot tools return a payment request.</p>
-<p><a class="action" href="../studio/index.html?plan=pro">Subscribe to Pro ↗</a></p>
+<p>MCP is <b>Pro-only</b> at <b>$9 / month</b> or $84 / year on <a href="https://framekit.us">framekit.us</a>. Sign in, subscribe, then open <b>Studio → Settings → MCP</b> and create a token (<code>fk_mcp_…</code>). Without an active Pro subscription, <code>account_status</code>, token creation, and every screenshot tool return <code>PAYMENT_REQUIRED</code> with a checkout URL—not a silent downgrade to Free.</p>
+<p><a class="action" href="../studio/index.html?plan=pro">Subscribe to Pro ↗</a> · <a href="pricing.html">Pricing details</a></p>
 <h2>What you connect to</h2>
-<p><b>Hosted MCP (brain):</b> <code>https://framekit.us/mcp</code> with <code>Authorization: Bearer fk_mcp_…</code>. Create the token in <b>Studio → Settings → MCP</b> after Pro is active. Local dev uses <code>http://127.0.0.1:8080/mcp</code> with the same token flow.</p>
-<p><b>Local stdio (hands):</b> optional <code>mcp/stdio_server.py</code> on the machine that runs simulators. It reads the capture plan from the hosted MCP, runs <code>simctl</code> / <code>adb</code>, uploads captures, then calls compose on framekit.us.</p>
+<p><b>Hosted MCP:</b> <code>POST https://framekit.us/mcp</code> with header <code>Authorization: Bearer fk_mcp_…</code>. Local development uses <code>http://127.0.0.1:8080/mcp</code> after <code>python3 start.py --local</code>.</p>
+<p><b>Local stdio (optional):</b> <code>mcp/stdio_server.py</code> on the Mac that runs simulators. It reads the capture plan from hosted MCP, runs <code>simctl</code> / <code>adb</code>, uploads captures, and calls compose on framekit.us.</p>
+<h2>Authoritative catalog</h2>
+<p>Static lists on this page describe Studio ids from the repository. <b>Always call <code>list_studio_options</code> before composing</b>—when the MCP catalog adds fields (direction templates, devices, limits), that JSON response wins over this guide.</p>
 <h2>Tool sequence for a coding bot</h2>
 <ol>
-<li><code>start_store_set</code> — pass screen names, <code>pick_best</code>, and/or platform order (<code>iphone</code>, <code>ipad</code>, <code>android_phone</code>, <code>android_tablet</code>). FrameKit returns an ordered capture plan (no invented screenshots).</li>
-<li>Navigate the app and capture each step on the listed device. Call <code>upload_screenshot</code> with <code>plan_id</code> and <code>step_id</code> for every capture.</li>
-<li><code>compose_store_set</code> when all steps are uploaded — returns about four finished store images in chat, <code>review_url</code>, and <code>approval_id</code>. Ask the user: “Are these good?”</li>
-<li>On yes, <code>approve_store_set</code> with <code>approval_id</code>. If App Store Connect MCP is not connected, FrameKit returns install instructions and does <b>not</b> claim an upload succeeded.</li>
-<li><code>account_status</code> any time — Pro is required in production (<code>$9 / month</code>); unpaid calls return <code>PAYMENT_REQUIRED</code> with checkout URL.</li>
+<li><code>list_studio_options</code> — live catalog: themes, <code>style_id</code> art directions, devices, layouts, frames, effects, fits, fonts, compositions, brand fields, defaults.</li>
+<li><code>start_store_set</code> — screen names or <code>pick_best</code>; optional <code>platforms</code> (<code>iphone</code>, <code>ipad</code>, <code>android_phone</code>, <code>android_tablet</code>); set look and copy early with <code>design</code>, <code>headlines</code>, and <code>subtitles</code> (parallel arrays, one entry per screen, max four).</li>
+<li>Navigate the real app; <code>upload_screenshot</code> each planned step (<code>plan_id</code>, <code>step_id</code>)—no invented screenshots.</li>
+<li><code>compose_store_set</code> — Studio renderer (device frames + art). Returns images in chat, <code>project_url</code>, <code>review_url</code>, <code>approval_id</code>, <code>design</code>, <code>render_engine</code>. You may pass <code>design</code> / <code>headlines</code> / <code>subtitles</code> again to adjust before export.</li>
+<li>Ask the user: “Are these good?” On yes, <code>approve_store_set</code> with <code>approval_id</code> (App Store Connect upload only when ASC MCP is configured).</li>
+<li><code>account_status</code> any time — confirms Pro entitlement.</li>
 </ol>
+<h2 id="project-review">project_url and review_url</h2>
+<p>After <code>compose_store_set</code>:</p>
+<ul>
+<li><b><code>project_url</code></b> — <code>{origin}/studio/index.html?server_project={project_id}</code>. Opens the saved server project with <b>all screens</b> in the full editor: per-screen headlines, surfaces, scenes, badges, locale, undo, and re-export.</li>
+<li><b><code>review_url</code></b> — <code>{origin}/studio/set.html?id={set_id}</code>. Read-only gallery of finished PNGs for quick download and stakeholder review without opening the editor.</li>
+</ul>
+<h2>Visual options (what changes on the canvas)</h2>
+<p>Pass a <code>design</code> object on <code>start_store_set</code> and/or <code>compose_store_set</code>. Slot order follows capture order (<code>slot_index</code> 0–3 in the renderer).</p>
+<h3>Themes 0–21 (palette / collection)</h3>
+<p><code>theme_id</code> or <code>style_id</code> 0–21 sets background palette tones only—no Studio art direction. Use when the app already has strong UI color and you only need a matching store gradient. Prefer <code>style_id</code> 22–49 (or direction 50–99 when listed) for illustrated backgrounds.</p>
+<h3>Studio styles 22–49 (full art direction)</h3>
+<p><code>style_id</code> 22–49 applies palette, headline font, default <code>composition</code>, and procedural background art (<code>art</code> in Studio). Pick by category mood (minimal, editorial, dark, playful) or by layout need (duo, stack, bleed). Default MCP design uses <b>32 · After Hours</b>.</p>
+<h3>Direction templates 50–99 (reference storefronts)</h3>
+<p>Ids 50–99 mirror hub “Varijante” directions in Studio (<code>assets/directions.js</code>). Each id adds category-specific background motifs (maps, inbox rows, poster walls, etc.) and a five-beat flow across screens. Use when you want a proven App Store rhythm for travel, finance, AI, streaming, and similar verticals. When <code>list_studio_options</code> includes these ids, set <code>design.style_id</code> to the template id; otherwise apply the same look in Studio via <code>project_url</code> (hub → Varijante).</p>
+<h3>Devices</h3>
+<p>Platform keys choose store size and default device: iPhone 16 Pro Max, iPad Pro 13″, Pixel 9 Pro, Galaxy Tab S9, etc. Match the platform you will ship; don’t upscale Android captures into iPhone frames without a matching plan step.</p>
+<h3>Frames</h3>
+<p><b>Titanium</b> (default), <b>Black</b>, <b>Gold</b>, or <b>None</b> — changes the bezel around the screenshot. <b>None</b> is common for <code>Image only</code> / bleed compositions.</p>
+<h3>Layouts</h3>
+<p><b>Full device</b> — standard hero with headline band. <b>Top</b> / <b>Bottom</b> — shift copy band; use when UI chrome sits opposite the text. <b>Image only</b> — minimal chrome, screenshot-forward.</p>
+<h3>Compositions</h3>
+<p><b>hero</b> — one device, centered story. <b>editorial</b> — magazine alignment alternation. <b>duo</b> / <b>stack</b> — two-up or stacked devices (sync, before/after). <b>detail</b> — close feature callout. <b>crop</b> — tight type crop. <b>bleed</b> — edge-to-edge UI. <b>alternating</b> — zig-zag feature tour. <b>statement</b> — type-led sequence.</p>
+<h3>Effects</h3>
+<p><b>Artwork</b> (default with styles) — draws Studio background art. <b>Solid</b> — flat palette only. <b>Orbit</b> / <b>Waves</b> / <b>Signature</b> — light geometric accents on simpler themes.</p>
+<h3>Fits</h3>
+<p><b>Contain</b> keeps the full screenshot inside the device (letterboxing if aspect differs). <b>Cover</b> fills the screen area (may crop edges)—use sparingly for dense UIs.</p>
+<h3>Fonts</h3>
+<p>Override headline <code>font</code> when branding requires it; otherwise trust the <code>style_id</code> font. Studio ships Manrope, Fraunces, Space, Inter, DM, Poppins, Oswald, and others (<code>list_studio_options</code> → <code>fonts</code>).</p>
+<h3>Tilt (<code>angle</code>)</h3>
+<p>Device rotation −24° to +24°. Slight tilt adds energy; large angles need extra padding—preview in <code>review_url</code>.</p>
+<h3>Brand colors</h3>
+<p>Hex overrides: <code>color</code> (background), <code>accent</code>, <code>highlight</code>, <code>fg</code> (headline ink). Use when MCP should match a known brand kit without leaving the bot conversation.</p>
+<h3>Surfaces, scenes, badges, positioning, locale (Studio + project_url)</h3>
+<p>Pass global <code>design</code> keys on <code>start_store_set</code> / <code>compose_store_set</code>, or per-screen overrides with <code>design.screens[]</code> entries (<code>slot_index</code> plus any key from <code>list_studio_options.design_json_schema</code>, including <code>locale</code> per slide). <code>list_studio_options</code> also lists <code>signature_set_packs</code> (gallery starters) and <code>edition_kits</code> (Stride / Sola / Stereo free vs Pro) with the same look/changes/when_to_use fields.</p>
+<p>Some polish still lives only in Studio after compose:</p>
+<ul>
+<li><b>Surfaces</b> — seeded procedural backgrounds (Tides, Prism, Pleats, …) from the Background library; replaces simple gradients with grain and pattern.</li>
+<li><b>Scenes</b> — photo environments (in hand, studio desk, materials) behind the device.</li>
+<li><b>Badges</b> — pill or outline store badges above the headline.</li>
+<li><b>Positioning</b> — per-screen align, scale, copy offsets, crop pan (<code>copyX</code>/<code>copyY</code>, canvas drag in Studio).</li>
+<li><b>Locale</b> — per-screen language lists and translated headlines; set listing language independently per screen.</li>
+<li><b>Per-screen overrides</b> — different layout, effect, or style slot per index; use the strip in Studio or duplicate compose with different <code>design</code> only where MCP exposes it.</li>
+</ul>
+<p>Open <code>project_url</code> for any polish MCP did not parameterize.</p>
+<h3>Headlines and subtitles</h3>
+<p>Arrays on <code>start_store_set</code> / <code>compose_store_set</code>: index <code>0</code> is the first captured screen. Keep headlines short for App Store truncation; subtitles optional for feature clarifiers.</p>
+<h2>Template index · themes 0–21</h2>
+<ul class="index">
+<li><b>0</b> · Sorbet — Pastel lavender, peach, mint—friendly consumer apps.</li>
+<li><b>1</b> · Glacier — Cool sky blues—calm utilities and weather.</li>
+<li><b>2</b> · Noir — Dark greys—premium night mode.</li>
+<li><b>3</b> · Sunrise — Warm yellow and coral—energy and mornings.</li>
+<li><b>4</b> · Botanical — Deep greens—wellness and nature.</li>
+<li><b>5</b> · Paper — Warm off-white—minimal editorial.</li>
+<li><b>6</b> · Electric — Violet blues—pro tools and power users.</li>
+<li><b>7</b> · Lagoon — Aqua teals—refreshing lifestyle.</li>
+<li><b>8</b> · Candy — Pink candy gradients—playful social.</li>
+<li><b>9</b> · Gallery — Neutral grey—let screenshots dominate.</li>
+<li><b>10</b> · Prism — Signature Pro collection—rich contrast.</li>
+<li><b>11</b> · Voyage — Travel-forward dark palette.</li>
+<li><b>12</b> · Midnight — Deep night storefront.</li>
+<li><b>13</b> · Atelier — Light craft studio.</li>
+<li><b>14</b> · Flux — Light kinetic lines.</li>
+<li><b>15</b> · Porcelain — Soft light luxury.</li>
+<li><b>16</b> · Solar — Bright daylight campaign.</li>
+<li><b>17</b> · Spectrum — Bold dark spectrum.</li>
+<li><b>18</b> · Botanica — Moody botanical Pro set.</li>
+<li><b>19</b> · Kinetic — Light motion graphics.</li>
+<li><b>20</b> · Velvet — Dark velvet premium.</li>
+<li><b>21</b> · Studio — Clean studio light.</li>
+</ul>
+<h2>Template index · Studio styles 22–49</h2>
+<ul class="index">
+<li><b>22</b> · Quiet Minimal <small>(Minimal)</small> — Calm whitespace and Manrope—SaaS clarity.</li>
+<li><b>23</b> · Modern Editorial <small>(Modern)</small> — Fraunces editorial—magazine headlines.</li>
+<li><b>24</b> · Dimensional Stage <small>(3D)</small> — Purple stage depth—showcase one hero feature.</li>
+<li><b>25</b> · Pixel Arcade <small>(Pixel)</small> — Retro arcade panels—games.</li>
+<li><b>26</b> · Handmade Notes <small>(Hand-drawn)</small> — Sketch paper—notes and journaling.</li>
+<li><b>27</b> · Watercolor Wash <small>(Watercolor)</small> — Soft wash—creative tools.</li>
+<li><b>28</b> · Function First <small>(Functional)</small> — Blue-grey utilitarian—data dense UIs.</li>
+<li><b>29</b> · Flat Illustrations <small>(2D flat)</small> — Bold flat color blocks—consumer apps.</li>
+<li><b>30</b> · Comic Panels <small>(Comic)</small> — Comic panels—fun onboarding.</li>
+<li><b>31</b> · Retro Print <small>(Retro)</small> — Vintage print textures—nostalgia.</li>
+<li><b>32</b> · After Hours <small>(Dark)</small> — Default MCP dark hero—finance and dev tools.</li>
+<li><b>33</b> · Swiss Brutal <small>(Brutalist)</small> — Hard grids and red accent—edgy brands.</li>
+<li><b>34</b> · Colour Carnival <small>(Maximal)</small> — Saturated duo layout—youth brands.</li>
+<li><b>35</b> · Soft Play <small>(Whimsical)</small> — Rounded cartoon—family apps.</li>
+<li><b>36</b> · Statement Type <small>(Bold)</small> — Huge type crop—single promise.</li>
+<li><b>37</b> · Cut Paper Collage <small>(Collage)</small> — Paper collage stack—story sets.</li>
+<li><b>38</b> · Mono Studio <small>(Monochrome)</small> — Grey monochrome—professional.</li>
+<li><b>39</b> · Lifestyle Photo <small>(Photographic)</small> — Photo-forward editorial—health and travel.</li>
+<li><b>40</b> · Organic Flow <small>(Organic)</small> — Earthy blobs—mindfulness.</li>
+<li><b>41</b> · Aurora Mesh <small>(Gradient)</small> — Mesh gradients—AI and media.</li>
+<li><b>42</b> · Panorama <small>(Continuous)</small> — Shared panorama band across screens.</li>
+<li><b>43</b> · Glass Card <small>(Glass)</small> — Frosted glass cards—fintech detail shots.</li>
+<li><b>44</b> · Floating Pair <small>(Multi-device)</small> — Two floating phones—sync and handoff.</li>
+<li><b>45</b> · Edge to Edge <small>(Full bleed)</small> — Screenshot fills canvas—immersive UI.</li>
+<li><b>46</b> · Feature Zoom <small>(Callout)</small> — Zoomed callout—one control highlighted.</li>
+<li><b>47</b> · Alternating Layout <small>(Asymmetric)</small> — Left/right alternating—feature tours.</li>
+<li><b>48</b> · Gallery Grid <small>(Bento)</small> — Bento grid stack—many features.</li>
+<li><b>49</b> · Story Statement <small>(Text-only)</small> — Type-led sequence—editorial story.</li>
+</ul>
+<h2>Template index · Direction templates 50–99</h2>
+<p>Reference naming only—no third-party logos are rendered in exports.</p>
+<ul class="index">
+<!-- Education -->
+<li><b>85</b> · Choose a Path <small>(Duolingo)</small> — Lesson list rows—language learning.</li>
+<li><b>86</b> · Lesson Mosaic <small>(Imprint)</small> — Tilted lesson tiles—visual courses.</li>
+<li><b>87</b> · Practice Mode <small>(Simply Piano)</small> — Piano keys—music practice.</li>
+<li><b>88</b> · Expert Grid <small>(MasterClass)</small> — Instructor grid—classes and experts.</li>
+<li><b>89</b> · Quiz Tilt <small>(Kahoot!)</small> — Tilted answer tiles—live quizzes.</li>
+<!-- Entertainment -->
+<li><b>95</b> · Shared Moment <small>(TikTok)</small> — Framed video still—short video.</li>
+<li><b>96</b> · Catalog Wall <small>(HBO Max)</small> — Tilted poster wall—streaming catalogs.</li>
+<li><b>97</b> · Featured Row <small>(Netflix)</small> — Hero glow and title band—featured titles.</li>
+<li><b>98</b> · Live Event <small>(Prime Video)</small> — Live glow and thumbnails—events.</li>
+<li><b>99</b> · Evening Glow <small>(Disney+)</small> — Cinematic top photo and glow—evening entertainment.</li>
+<!-- Finance -->
+<li><b>70</b> · Electric Balance <small>(Cash App)</small> — Angled cash bands—wallets and balances.</li>
+<li><b>71</b> · Protected Card <small>(PayPal)</small> — Tilted payment card—checkout.</li>
+<li><b>72</b> · Budget Window <small>(Rocket Money)</small> — Stacked ledger rows—budgeting.</li>
+<li><b>73</b> · Split Together <small>(Venmo)</small> — Split panel with inset photo—send and split money.</li>
+<li><b>74</b> · Everyday Wallet <small>(Klarna)</small> — Wavy textile overlay—shopping credit.</li>
+<!-- Health -->
+<li><b>80</b> · Daily Score <small>(Oura)</small> — Score ring under photo—wearables.</li>
+<li><b>81</b> · Routine Stack <small>(Flo)</small> — Pastel routine stack—health tracking.</li>
+<li><b>82</b> · Active Route <small>(Strava)</small> — Route glow and waves—running and GPS.</li>
+<li><b>83</b> · Scan Report <small>(Yuka)</small> — Corner brackets—scanner results.</li>
+<li><b>84</b> · Trail Stroke <small>(AllTrails)</small> — Dual trail waves—hiking maps.</li>
+<!-- Photo -->
+<li><b>55</b> · Cut Room <small>(CapCut)</small> — Editor timeline strip—video and creator tools.</li>
+<li><b>56</b> · Take the Stage <small>(YouTube)</small> — Wide stage band with centered screen—playback and shows.</li>
+<li><b>57</b> · Tall Story <small>(Instagram)</small> — Radial glow and rings—stories and camera-first apps.</li>
+<li><b>58</b> · One Highlight <small>(Google Photos)</small> — Photo grid mosaic—libraries and memories.</li>
+<li><b>59</b> · Creative Labels <small>(Canva)</small> — Floating label chips on photo—design and templates.</li>
+<!-- Productivity -->
+<li><b>60</b> · Soft Answer <small>(ChatGPT)</small> — Soft watercolor glow—conversational AI.</li>
+<li><b>61</b> · Portrait Essay <small>(Claude)</small> — Editorial portrait wash—long-form reading.</li>
+<li><b>62</b> · Prompt Accent <small>(Google Gemini)</small> — Starburst accent bars—prompt-led assistants.</li>
+<li><b>63</b> · Inbox First <small>(Gmail)</small> — Stacked inbox rows—email and notifications.</li>
+<li><b>64</b> · Dark Iteration <small>(Grok)</small> — Tilted quad grid—compare or iterate flows.</li>
+<!-- Shopping -->
+<li><b>75</b> · Closet Cutouts <small>(Vinted)</small> — Cutout clothing tiles—resale fashion.</li>
+<li><b>76</b> · Quick Shelf <small>(Walmart)</small> — Shelf band plus product grid—retail.</li>
+<li><b>77</b> · Product Rail <small>(Amazon Shopping)</small> — Horizontal product rail—catalog browse.</li>
+<li><b>78</b> · Find the Object <small>(eBay)</small> — Photo with focus frame—marketplace detail.</li>
+<li><b>79</b> · Gift Note <small>(Etsy)</small> — Tilted paper grid—handmade gifts.</li>
+<!-- Social -->
+<li><b>90</b> · Three Beats <small>(WhatsApp)</small> — Beat markers and disc—messaging rhythm.</li>
+<li><b>91</b> · Marker Line <small>(Threads)</small> — Bold marker stripe—short posts.</li>
+<li><b>92</b> · Browse Grid <small>(Facebook)</small> — Social grid fade—feeds.</li>
+<li><b>93</b> · Fast Inbox <small>(Telegram)</small> — Speed lines—fast chat.</li>
+<li><b>94</b> · Chat Pop <small>(Discord)</small> — Speech bubbles—communities.</li>
+<!-- Travel -->
+<li><b>50</b> · Street View <small>(Waymo)</small> — Map or navigation hero; route line and photo strip along the top.</li>
+<li><b>51</b> · Three Stops <small>(Uber)</small> — Three staggered device windows over a tinted band—good for multi-stop travel.</li>
+<li><b>52</b> · Open Stay <small>(Airbnb)</small> — Soft arch frame behind the phone—hospitality and stays.</li>
+<li><b>53</b> · Ride Along <small>(Lyft)</small> — Full-bleed photo with horizon wave—rides and outdoors.</li>
+<li><b>54</b> · Flight Board <small>(Flighty)</small> — Flight-board ticks and rings—status, departures, live data.</li>
+<!-- Utilities -->
+<li><b>65</b> · Color Edge <small>(Google Search)</small> — Rainbow edge frame—search and discovery.</li>
+<li><b>66</b> · Action Word <small>(Google Chrome)</small> — Offset pill shapes—browser and actions.</li>
+<li><b>67</b> · Quiet Product <small>(Google Authenticator)</small> — Shield motif—security and trust.</li>
+<li><b>68</b> · Tap to Start <small>(Proton VPN)</small> — Glow and ripples—connect and power-on moments.</li>
+<li><b>69</b> · Signal Lines <small>(Starlink)</small> — Line contours—satellite and signal utilities.</li>
+
+</ul>
 <h2>Cursor / Claude config (stdio + hosted token)</h2>
 <pre><code>{
   "mcpServers": {

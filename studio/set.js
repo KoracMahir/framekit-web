@@ -15,8 +15,12 @@
     }
     const set = data.set;
     document.querySelector("#setTitle").textContent = set.title || "Store screenshots";
-    document.querySelector("#setLead").textContent =
-      "Review the finished images here, then download the files you want to upload. You can also visit framekit.us.";
+    const projectUrl = set.project_url;
+    document.querySelector("#setLead").innerHTML = projectUrl
+      ? 'Review finished store PNGs below, or <a href="' +
+        projectUrl +
+        '">open the full Studio project</a> to edit headlines, themes, and device frames.'
+      : "Review the finished images here, then download the files you want to upload.";
     status.textContent = (set.images || []).length + " store images";
     grid.replaceChildren();
     for (const image of set.images || []) {

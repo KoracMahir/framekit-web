@@ -9,3 +9,4 @@ infra/local.env
 *.pem
 *.p12
 .playwright/
+studio/.mcp_cache/

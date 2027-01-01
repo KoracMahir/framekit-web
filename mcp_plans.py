@@ -4,6 +4,7 @@ import secrets
 import time
 
 from mcp_compose import normalize_platform
+from mcp_studio_catalog import DEFAULT_MCP_DESIGN, normalize_design
 
 DEFAULT_SCREENS = ['Home', 'Discover', 'Profile', 'Settings']
 PICK_BEST_SCREENS = ['Home', 'Search', 'Profile', 'Checkout']
@@ -57,6 +58,9 @@ def build_capture_plan(account_id, args):
         args.get('screens'), bool(args.get('pick_best')), args.get('title') or args.get('app_name')
     )
     platforms = _platforms_from_args(args.get('platforms'))
+    design = normalize_design(args.get('design') or {})
+    headlines = args.get('headlines') if isinstance(args.get('headlines'), list) else None
+    subtitles = args.get('subtitles') if isinstance(args.get('subtitles'), list) else None
     app = title
     steps = []
     for i, name in enumerate(screen_names):
@@ -68,9 +72,8 @@ def build_capture_plan(account_id, args):
                 'order': i + 1,
                 'platform': platform,
                 'screen_name': name,
-                'headline': args.get('headlines', [None] * len(screen_names))[i]
-                if isinstance(args.get('headlines'), list) and i < len(args['headlines'])
-                else headline_for(name, app, i),
+                'headline': headlines[i] if headlines and i < len(headlines) else headline_for(name, app, i),
+                'subtitle': subtitles[i] if subtitles and i < len(subtitles) else '',
                 'actions': [
                     {'kind': 'navigate', 'screen': name, 'hint': f'Open the {name} screen in the running app.'},
                     {
@@ -98,6 +101,8 @@ def build_capture_plan(account_id, args):
         'app_name': app,
         'platforms': platforms,
         'mode': 'pick_best' if args.get('pick_best') or not args.get('screens') else 'named',
+        'design': design,
+        'default_design': DEFAULT_MCP_DESIGN,
         'steps': steps,
         'status': 'capturing',
         'set_id': None,

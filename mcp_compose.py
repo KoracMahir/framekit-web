@@ -1,10 +1,20 @@
 """Compose App Store and Google Play screenshots from raw device captures."""
+import json
+import os
+import secrets
+import shutil
+import subprocess
 from io import BytesIO
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from mcp_studio_catalog import normalize_design, style_by_id
+
 ROOT = Path(__file__).resolve().parent
+MCP_CACHE = ROOT / 'studio' / '.mcp_cache'
+RENDER_SCRIPT = ROOT / 'mcp' / 'render_studio.mjs'
+BUILD_PROJECT_SCRIPT = ROOT / 'mcp' / 'build_studio_project.mjs'
 
 PLATFORMS = {
     'iphone': {'width': 1320, 'height': 2868, 'kind': 'phone', 'store': 'App Store', 'label': 'iPhone'},
@@ -126,11 +136,182 @@ def _wrap(draw, text, font, max_width):
     return lines[:3]
 
 
-def compose_store_png(screenshot, headline, platform, subtitle=''):
+def _hex_rgb(hex_color):
+    h = str(hex_color or '#161720').lstrip('#')
+    if len(h) == 3:
+        h = ''.join(c * 2 for c in h)
+    return tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
+
+
+def _studio_palette(style_id):
+    meta = style_by_id(style_id)
+    if meta and meta.get('colors'):
+        cols = [_hex_rgb(c) for c in meta['colors']]
+    elif meta and meta.get('dark'):
+        cols = [(12, 19, 39), (34, 60, 117), (158, 152, 255)]
+    else:
+        cols = [(242, 240, 235), (255, 167, 133), (18, 28, 55)]
+    base, accent, high = cols[0], cols[1] if len(cols) > 1 else cols[0], cols[2] if len(cols) > 2 else cols[1]
+    dark = bool(meta.get('dark')) if meta else base[0] + base[1] + base[2] < 380
+    ink = (248, 246, 241) if dark else (18, 22, 24)
+    muted = (214, 210, 202) if dark else (62, 68, 72)
+    bg1 = tuple(max(0, int(c * 0.92)) for c in base)
+    bg2 = tuple(max(0, int(c * 0.72)) for c in high)
+    return bg1, bg2, ink, muted, accent
+
+
+def _node_binary():
+    custom = os.getenv('FRAMEKIT_NODE', '').strip()
+    for cand in (custom, '/Users/mahirkorac/.nvm/versions/node/v22.23.5/bin/node'):
+        if cand and Path(cand).is_file():
+            return cand
+    return shutil.which('node')
+
+
+def _node_module_paths():
+    paths = []
+    for rel in ('node_modules', 'packages/renderer/node_modules'):
+        path = ROOT / rel
+        if path.is_dir():
+            paths.append(str(path))
+    return paths
+
+
+def _node_env():
+    env = os.environ.copy()
+    paths = _node_module_paths()
+    if paths:
+        env['NODE_PATH'] = os.pathsep.join(paths)
+    return env
+
+
+def run_node_script(script_path, payload, timeout=120, binary_stdout=False):
+    node = _node_binary()
+    if not node or not Path(script_path).is_file():
+        return None
+    try:
+        proc = subprocess.run(
+            [node, str(script_path)],
+            input=json.dumps(payload).encode(),
+            cwd=str(ROOT),
+            env=_node_env(),
+            capture_output=True,
+            timeout=timeout,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0 or not proc.stdout:
+        return None
+    return proc.stdout if binary_stdout else proc.stdout.decode()
+
+
+def _write_mcp_cache_image(data):
+    MCP_CACHE.mkdir(parents=True, exist_ok=True)
+    name = secrets.token_hex(12) + '.png'
+    path = MCP_CACHE / name
+    path.write_bytes(data)
+    return '.mcp_cache/' + name
+
+
+_MCP_EXTRA_DESIGN_KEYS = (
+    'device_id',
+    'screens',
+    'locale',
+    'scene',
+    'surface',
+    'bg',
+    'badge',
+    'badgeStyle',
+    'headline',
+    'titleRuns',
+    'subtitleRuns',
+    'x',
+    'y',
+    'scale',
+    'panX',
+    'panY',
+    'shade',
+    'tone',
+    'align',
+    'tracking',
+    'leading',
+    'copyX',
+    'copyY',
+    'platform',
+)
+
+
+def _preserve_extra_design(normalized, raw):
+    """Keep visual keys catalog normalize_design may not yet merge."""
+    if not isinstance(raw, dict):
+        return normalized
+    out = dict(normalized)
+    for key in _MCP_EXTRA_DESIGN_KEYS:
+        if key in raw and raw[key] is not None:
+            out[key] = raw[key]
+    return out
+
+
+def _merge_screen_design(design, slot_index):
+    """Apply design.screens[slot] overrides for per-screen MCP compose."""
+    design = dict(design or {})
+    screens = design.pop('screens', None)
+    if isinstance(screens, list) and slot_index < len(screens):
+        override = screens[slot_index]
+        if isinstance(override, dict):
+            for key, val in override.items():
+                if val is not None:
+                    design[key] = val
+    return design
+
+
+def _compose_via_studio_node(screenshot, headline, platform, subtitle, design, slot_index):
+    node = _node_binary()
+    if not node or not RENDER_SCRIPT.is_file():
+        return None
+    raw_design = design if isinstance(design, dict) else {}
+    design = _preserve_extra_design(normalize_design(design), raw_design)
+    design = _merge_screen_design(design, slot_index)
+    image_rel = _write_mcp_cache_image(screenshot)
+    locale = design.pop('locale', None) or 'en-US'
+    payload = {
+        'platform': normalize_platform(platform),
+        'style_id': design['style_id'],
+        'headline': headline,
+        'subtitle': subtitle,
+        'image_rel': image_rel,
+        'slot_index': slot_index,
+        'design': design,
+        'locale': locale,
+    }
+    out = run_node_script(RENDER_SCRIPT, payload, binary_stdout=True)
+    if not out:
+        return None
+    try:
+        im = Image.open(BytesIO(out))
+        return out, im.width, im.height
+    except OSError:
+        spec = PLATFORMS[normalize_platform(platform)]
+        return out, spec['width'], spec['height']
+
+
+def _compose_store_png_pil(screenshot, headline, platform, subtitle='', design=None):
     platform = normalize_platform(platform)
     spec = PLATFORMS[platform]
     shot = _open_image(screenshot)
-    bg1, bg2, ink, muted, accent = _palette(shot)
+    design = normalize_design(design)
+    if design.get('style_id') is not None:
+        bg1, bg2, ink, muted, accent = _studio_palette(design['style_id'])
+    else:
+        bg1, bg2, ink, muted, accent = _palette(shot)
+    if design.get('color'):
+        tint = _hex_rgb(design['color'])
+        bg1, bg2 = tint, tuple(max(0, int(c * 0.72)) for c in tint)
+    if design.get('accent'):
+        accent = _hex_rgb(design['accent'])
+    if design.get('fg'):
+        ink = _hex_rgb(design['fg'])
     w, h = spec['width'], spec['height']
     ink_lum = 0.2126 * ink[0] + 0.7152 * ink[1] + 0.0722 * ink[2]
     canvas = _gradient((w, h), bg1, bg2).convert('RGBA')
@@ -185,8 +366,16 @@ def compose_store_png(screenshot, headline, platform, subtitle=''):
     )
     canvas = Image.alpha_composite(canvas, shadow.filter(ImageFilter.GaussianBlur(22)))
     draw = ImageDraw.Draw(canvas)
-    frame = (14, 16, 20, 255) if spec['kind'] == 'phone' else (22, 24, 28, 255)
-    bezel_edge = tuple(min(255, c + 36) for c in frame[:3]) + (255,)
+    frame_name = (design or {}).get('frame', 'Titanium')
+    if frame_name == 'Gold':
+        frame = (133, 105, 81, 255)
+        bezel_edge = (254, 225, 172, 255)
+    elif frame_name == 'Black':
+        frame = (26, 27, 28, 255)
+        bezel_edge = (102, 102, 102, 255)
+    else:
+        frame = (88, 88, 88, 255) if spec['kind'] == 'phone' else (22, 24, 28, 255)
+        bezel_edge = tuple(min(255, c + 36) for c in frame[:3]) + (255,)
     draw.rounded_rectangle(
         (device_x, device_top, device_x + device_w, device_top + device_h),
         radius=radius,
@@ -215,6 +404,33 @@ def compose_store_png(screenshot, headline, platform, subtitle=''):
     out = BytesIO()
     canvas.convert('RGB').save(out, format='PNG', optimize=True)
     return out.getvalue(), spec['width'], spec['height']
+
+
+def studio_render_available():
+    node = _node_binary()
+    if not node or not RENDER_SCRIPT.is_file():
+        return False
+    paths = _node_module_paths()
+    return bool(paths or shutil.which('node'))
+
+
+def compose_store_png(screenshot, headline, platform, subtitle='', design=None, slot_index=0):
+    """Studio render when Node canvas is available; themed PIL fallback otherwise."""
+    raw_design = design if isinstance(design, dict) else {}
+    design = _preserve_extra_design(normalize_design(design), raw_design)
+    design = _merge_screen_design(design, slot_index)
+    rendered = _compose_via_studio_node(screenshot, headline, platform, subtitle, design, slot_index)
+    if rendered:
+        return rendered + ('studio',)
+    out = _compose_store_png_pil(screenshot, headline, platform, subtitle, design)
+    return out + ('pil',)
+
+
+def compose_store_png_legacy_tuple(result):
+    """Accept 3- or 4-tuples from compose_store_png."""
+    if len(result) == 4:
+        return result[0], result[1], result[2], result[3]
+    return result[0], result[1], result[2], 'pil'
 
 
 def preview_png(png_bytes, max_edge=900):
